@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Equipment Renting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="animations.css">
+</head>
+<body>
+  <main class="section fade-in-up">
+    <div class="container" style="max-width: 720px;">
+      <div class="card p-4">
+        <h2>Create your account</h2>
+        <p class="hero-subtitle">Complete the steps to join the marketplace.</p>
+
+        <div class="stepper" id="stepper">
+          <span class="active" data-step="1">Step 1</span>
+          <span data-step="2">Step 2</span>
+          <span data-step="3">Step 3</span>
+        </div>
+
+        <form id="register-form">
+          <div class="step is-active" data-step="1">
+            <h4>Step 1: Account Basics</h4>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Full name</label>
+                <input type="text" name="full_name" required>
+              </div>
+              <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" required>
+              </div>
+              <div class="form-group">
+                <label>Confirm password</label>
+                <input type="password" name="confirm_password" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Role</label>
+              <select name="account_type" id="account_type" required>
+                <option value="renter">Renter</option>
+                <option value="owner">Owner</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <span></span>
+              <button type="button" class="btn-primary" id="next-step">Next</button>
+            </div>
+          </div>
+
+          <div class="step" data-step="2">
+            <h4>Step 2: Owner Verification</h4>
+            <p class="hero-subtitle">Upload a valid ID now, or continue and verify before listing equipment.</p>
+            <div class="form-group">
+              <label>Valid ID (photo, optional)</label>
+              <input type="file" id="id-upload" accept="image/*">
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" id="back-step">Back</button>
+              <button type="button" class="btn-primary" id="next-step-2">Next</button>
+            </div>
+          </div>
+
+          <div class="step" data-step="3">
+            <h4>Step 3: Finish</h4>
+            <p class="hero-subtitle">Review and submit your details.</p>
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" id="back-step-3">Back</button>
+              <button type="submit" class="btn-primary" id="register-btn">Create Account</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="config.js"></script>
+  <script src="state.js"></script>
+  <script src="toast.js"></script>
+  <script src="utils.js"></script>
+  <script src="cloudinary-service.js"></script>
+  <script src="firebase-service.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const step1 = document.querySelector('.step[data-step="1"]');
+    const step2 = document.querySelector('.step[data-step="2"]');
+    const step3 = document.querySelector('.step[data-step="3"]');
+    const accountType = document.getElementById('account_type');
+    const stepper = document.getElementById('stepper');
+
+    function setActiveStep(step) {
+      stepper.querySelectorAll('span').forEach((item) => {
+        item.classList.toggle('active', item.dataset.step === String(step));
+      });
+    }
+
+    function showStep(step) {
+      [step1, step2, step3].forEach((el) => {
+        el.classList.remove('is-active');
+        el.style.display = 'none';
+      });
+      const active = [step1, step2, step3].find((el) => el.dataset.step === String(step));
+      if (active) {
+        active.classList.add('is-active');
+        active.style.display = 'block';
+      }
+      setActiveStep(step);
+    }
+
+    showStep(1);
+
+    document.getElementById('next-step').addEventListener('click', () => {
+      const basics = [step1.querySelector('[name="full_name"]'), step1.querySelector('[name="email"]'), step1.querySelector('[name="password"]'), step1.querySelector('[name="confirm_password"]')];
+      const missing = basics.some((field) => !field.checkValidity());
+      if (missing) {
+        basics.find((field) => !field.checkValidity())?.reportValidity();
+        return;
+      }
+
+      const password = step1.querySelector('[name="password"]').value;
+      const confirmPassword = step1.querySelector('[name="confirm_password"]').value;
+      if (password !== confirmPassword) {
+        showToast('Passwords do not match', 'error');
+        return;
+      }
+
+      if (accountType.value === 'owner') {
+        showStep(2);
+      } else {
+        showStep(3);
+      }
+    });
+
+    document.getElementById('back-step').addEventListener('click', () => {
+      showStep(1);
+    });
+
+    document.getElementById('next-step-2').addEventListener('click', () => {
+      const file = document.getElementById('id-upload').files[0];
+      if (!file) {
+        showToast('You can verify your ID later from your dashboard', 'info');
+      }
+      showStep(3);
+    });
+
+    document.getElementById('back-step-3').addEventListener('click', () => {
+      if (accountType.value === 'owner') {
+        showStep(2);
+      } else {
+        showStep(1);
+      }
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData);
+      const file = document.getElementById('id-upload').files[0];
+      const registerBtn = document.getElementById('register-btn');
+
+      if (data.password !== data.confirm_password) {
+        showToast('Passwords do not match', 'error');
+        return;
+      }
+
+      registerBtn.disabled = true;
+      registerBtn.textContent = 'Creating...';
+
+      try {
+        if (!firebaseService.initialized) {
+          await firebaseService.init();
+        }
+
+        if (firebaseService.currentUser) {
+          showToast('You are already logged in. Redirecting to dashboard.', 'info');
+          setTimeout(() => window.location.href = 'dashboard.html', 800);
+          return;
+        }
+
+        let idImageUrl = '';
+        if (file) {
+          showToast('Uploading ID...', 'info');
+          const upload = await cloudinaryService.uploadImage(file, { folder: 'ids' });
+          if (!upload.success) {
+            showToast(upload.error || 'ID upload failed. Please try another image.', 'error');
+            return;
+          }
+          idImageUrl = upload.url;
+        }
+
+        const result = await firebaseService.registerUser(data.email, data.password, {
+          full_name: data.full_name,
+          account_type: data.account_type,
+          idImageUrl,
+          verification_status: idImageUrl ? 'pending' : 'not_submitted'
+        });
+
+        if (result.success) {
+          showToast('Account created', 'success');
+          setTimeout(() => window.location.href = 'dashboard.html', 800);
+        }
+      } catch (error) {
+        showToast(firebaseService.getFriendlyAuthError(error), 'error');
+      } finally {
+        registerBtn.disabled = false;
+        registerBtn.textContent = 'Create Account';
+      }
+    });
+
+    window.addEventListener('load', async () => {
+      if (!firebaseService.initialized) {
+        await firebaseService.init();
+      }
+      await firebaseService.waitForAuthReady();
+      if (firebaseService.currentUser) {
+        window.location.href = 'dashboard.html';
+      }
+    });
+  </script>
+</body>
+</html>

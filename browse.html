@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse - Equipment Renting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="skeleton.css">
+  <link rel="stylesheet" href="animations.css">
+</head>
+<body>
+  <header id="header"></header>
+
+  <main class="section fade-in-up browse-page">
+    <div class="container browse-layout">
+      <aside class="filter-panel" aria-label="Browse filters">
+        <div class="filter-panel-header">
+          <h3>Filters</h3>
+          <span>Refine results</span>
+        </div>
+
+        <div class="filter-group">
+          <label for="filter-keyword">Keyword</label>
+          <input id="filter-keyword" type="text" placeholder="Search equipment">
+        </div>
+
+        <div class="filter-group">
+          <label for="filter-category">Category</label>
+          <select id="filter-category"></select>
+        </div>
+
+        <div class="filter-group">
+          <label>Price Range</label>
+          <div class="filter-range">
+            <input id="price-min" type="number" placeholder="Min">
+            <input id="price-max" type="number" placeholder="Max">
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label>Condition</label>
+          <div class="filter-options">
+            <label><input type="checkbox" value="new" class="filter-condition"> New</label>
+            <label><input type="checkbox" value="like_new" class="filter-condition"> Like New</label>
+            <label><input type="checkbox" value="good" class="filter-condition"> Good</label>
+            <label><input type="checkbox" value="fair" class="filter-condition"> Fair</label>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label>Minimum Rating</label>
+          <div id="rating-filter" class="rating-filter"></div>
+        </div>
+
+        <label class="filter-check">
+          <input type="checkbox" id="available-now">
+          <span>Available now only</span>
+        </label>
+
+        <div class="filter-actions">
+          <button class="btn-primary" id="apply-filters">Apply Filters</button>
+          <button class="btn-secondary" id="clear-filters">Clear All</button>
+        </div>
+      </aside>
+
+      <section class="browse-results">
+        <div class="section-header">
+          <div>
+            <h2>Results</h2>
+            <p id="results-count">0 results</p>
+          </div>
+          <div class="browse-toolbar">
+            <select id="sort-by">
+              <option value="newest">Newest</option>
+              <option value="price_low">Price Low-High</option>
+              <option value="price_high">Price High-Low</option>
+              <option value="rating">Rating</option>
+              <option value="popularity">Popularity</option>
+            </select>
+            <button class="btn-secondary" id="toggle-view">Map View</button>
+          </div>
+        </div>
+
+        <div id="listings-grid" class="grid grid-3"></div>
+        <div id="map-view" style="height: 420px; display:none;"></div>
+        <div id="compare-bar" style="display:none;"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="config.js"></script>
+  <script src="state.js"></script>
+  <script src="toast.js"></script>
+  <script src="components.js"></script>
+  <script src="utils.js"></script>
+  <script src="firebase-service.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const fallbackCategories = [
+      { id: 'drones', category_name: 'Drones' },
+      { id: 'cameras', category_name: 'Cameras' },
+      { id: 'lenses', category_name: 'Camera Lenses' },
+      { id: 'audio', category_name: 'Audio Gear' },
+      { id: 'lighting', category_name: 'Lighting Equipment' },
+      { id: 'projectors', category_name: 'Projectors' },
+      { id: 'laptops', category_name: 'Laptops' },
+      { id: 'gaming', category_name: 'Gaming Gear' },
+      { id: 'accessories', category_name: 'Gadget Accessories' },
+      { id: 'other_gadgets', category_name: 'Other Gadgets' }
+    ];
+    let allListings = [];
+    let mapInstance = null;
+
+    function getSelectedConditions() {
+      return Array.from(document.querySelectorAll('.filter-condition:checked')).map((item) => item.value);
+    }
+
+    function populateCategories(listings, remoteCategories = []) {
+      const select = document.getElementById('filter-category');
+      const categoryMap = new Map();
+      [...fallbackCategories, ...remoteCategories].forEach((category) => {
+        const id = category.id || category.category_id || category.category_name;
+        if (id) categoryMap.set(id, category.category_name || Utils.getStatusText(id));
+      });
+      listings.forEach((listing) => {
+        const id = listing.category_id || listing.category_name;
+        if (id && !categoryMap.has(id)) categoryMap.set(id, listing.category_name || Utils.getStatusText(id));
+      });
+      select.innerHTML = '<option value="">All Categories</option>' + Array.from(categoryMap.entries())
+        .map(([id, label]) => `<option value="${escapeAttr(id)}">${Utils.sanitize(label)}</option>`)
+        .join('');
+    }
+
+    function filterListings() {
+      const keyword = document.getElementById('filter-keyword').value.trim().toLowerCase();
+      const category = document.getElementById('filter-category').value;
+      const minPrice = Number(document.getElementById('price-min').value || 0);
+      const maxPrice = Number(document.getElementById('price-max').value || 0);
+      const minRating = Number(document.getElementById('min-rating')?.value || 0);
+      const sortBy = document.getElementById('sort-by').value;
+      const conditions = getSelectedConditions();
+      const availableNow = document.getElementById('available-now').checked;
+
+      let results = allListings.filter((listing) => {
+        const searchable = [
+          listing.equipment_name,
+          listing.category_name,
+          listing.category_id,
+          listing.general_location,
+          listing.description,
+          listing.owner_name
+        ].join(' ').toLowerCase();
+        const price = Number(listing.price_per_day || 0);
+        if (keyword && !searchable.includes(keyword)) return false;
+        if (category && listing.category_id !== category && listing.category_name !== category) return false;
+        if (minPrice && price < minPrice) return false;
+        if (maxPrice && price > maxPrice) return false;
+        if (minRating && Number(listing.average_rating || listing.owner_rating || 0) < minRating) return false;
+        if (conditions.length && !conditions.includes(listing.condition_status)) return false;
+        if (availableNow && listing.available_now === false) return false;
+        return true;
+      });
+
+      if (sortBy === 'price_low') {
+        results.sort((a, b) => Number(a.price_per_day || 0) - Number(b.price_per_day || 0));
+      } else if (sortBy === 'price_high') {
+        results.sort((a, b) => Number(b.price_per_day || 0) - Number(a.price_per_day || 0));
+      } else if (sortBy === 'rating') {
+        results.sort((a, b) => Number(b.average_rating || b.owner_rating || 0) - Number(a.average_rating || a.owner_rating || 0));
+      } else if (sortBy === 'popularity') {
+        results.sort((a, b) => Number(b.view_count || b.booking_count || 0) - Number(a.view_count || a.booking_count || 0));
+      } else {
+        results.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+      }
+
+      return results;
+    }
+
+    function renderBrowseResults() {
+      const grid = document.getElementById('listings-grid');
+      const results = filterListings();
+      document.getElementById('results-count').textContent = `${results.length} result${results.length === 1 ? '' : 's'}`;
+      grid.innerHTML = results.length
+        ? results.map(renderListingCard).join('')
+        : '<div class="empty-state"><i class="fas fa-magnifying-glass"></i><p>No listings match your filters.</p></div>';
+      if (document.getElementById('map-view').style.display !== 'none') {
+        renderMap(results);
+      }
+    }
+
+    function renderMap(listings) {
+      const mapEl = document.getElementById('map-view');
+      if (typeof L === 'undefined') return;
+      if (!mapInstance) {
+        mapInstance = L.map(mapEl).setView([14.5995, 120.9842], 11);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(mapInstance);
+      }
+      mapInstance.eachLayer((layer) => {
+        if (layer instanceof L.Marker) mapInstance.removeLayer(layer);
+      });
+      listings
+        .filter((listing) => listing.latitude && listing.longitude)
+        .forEach((listing) => {
+          L.marker([Number(listing.latitude), Number(listing.longitude)])
+            .addTo(mapInstance)
+            .bindPopup(`${listing.equipment_name || 'Equipment'}<br>PHP ${Number(listing.price_per_day || 0).toFixed(2)}/day`);
+        });
+      setTimeout(() => mapInstance.invalidateSize(), 100);
+    }
+
+    function applyUrlFilters() {
+      const params = new URLSearchParams(window.location.search);
+      document.getElementById('filter-keyword').value = params.get('q') || '';
+      document.getElementById('filter-category').value = params.get('category') || '';
+    }
+
+    async function initBrowse() {
+      await app.init();
+      const result = await firebaseService.getListings();
+      const grid = document.getElementById('listings-grid');
+      document.getElementById('rating-filter').innerHTML = `
+        <select id="min-rating">
+          <option value="0">Any rating</option>
+          <option value="3">3 stars and up</option>
+          <option value="4">4 stars and up</option>
+          <option value="5">5 stars only</option>
+        </select>
+      `;
+      if (result.success) {
+        allListings = result.listings || [];
+        const categoryResult = await firebaseService.getCategories();
+        populateCategories(allListings, categoryResult.categories || []);
+        applyUrlFilters();
+        renderBrowseResults();
+      } else {
+        grid.innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Could not load listings.</p></div>';
+      }
+
+      document.getElementById('apply-filters').addEventListener('click', renderBrowseResults);
+      document.getElementById('sort-by').addEventListener('change', renderBrowseResults);
+      document.getElementById('min-rating').addEventListener('change', renderBrowseResults);
+      document.getElementById('available-now').addEventListener('change', renderBrowseResults);
+      document.getElementById('filter-category').addEventListener('change', renderBrowseResults);
+      document.querySelectorAll('.filter-condition').forEach((item) => item.addEventListener('change', renderBrowseResults));
+      document.getElementById('filter-keyword').addEventListener('input', Utils.debounce(renderBrowseResults, 250));
+      document.getElementById('clear-filters').addEventListener('click', () => {
+        document.getElementById('filter-keyword').value = '';
+        document.getElementById('filter-category').value = '';
+        document.getElementById('price-min').value = '';
+        document.getElementById('price-max').value = '';
+        document.getElementById('min-rating').value = '0';
+        document.getElementById('available-now').checked = false;
+        document.querySelectorAll('.filter-condition').forEach((item) => { item.checked = false; });
+        renderBrowseResults();
+      });
+      document.getElementById('toggle-view').addEventListener('click', () => {
+        const map = document.getElementById('map-view');
+        const gridView = document.getElementById('listings-grid');
+        const showingMap = map.style.display !== 'none';
+        map.style.display = showingMap ? 'none' : 'block';
+        gridView.style.display = showingMap ? 'grid' : 'none';
+        document.getElementById('toggle-view').textContent = showingMap ? 'Map View' : 'Card View';
+        if (!showingMap) renderMap(filterListings());
+      });
+    }
+    window.addEventListener('load', initBrowse);
+  </script>
+</body>
+</html>

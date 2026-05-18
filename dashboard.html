@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Equipment Renting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="animations.css">
+</head>
+<body>
+  <header id="header"></header>
+
+  <main class="section fade-in-up dashboard-page">
+    <div class="container">
+      <div class="section-header">
+        <h2>Dashboard</h2>
+        <div class="pill-switch">
+          <button class="btn-secondary tab-btn" data-tab="overview">Overview</button>
+          <button class="btn-secondary tab-btn booking-tab" data-tab="bookings">Bookings</button>
+          <button class="btn-secondary tab-btn owner-tab" data-tab="listings">Listings</button>
+          <button class="btn-secondary tab-btn owner-tab" data-tab="withdrawals">Withdrawals</button>
+          <button class="btn-secondary tab-btn user-tab" data-tab="favorites">Favorites</button>
+          <button class="btn-secondary tab-btn admin-tab" data-tab="admin-users">Users</button>
+          <button class="btn-secondary tab-btn admin-tab" data-tab="admin-approvals">Approvals</button>
+          <button class="btn-secondary tab-btn admin-tab" data-tab="admin-withdrawals">Withdrawals</button>
+          <button class="btn-secondary tab-btn" data-tab="analytics">Analytics</button>
+          <button class="btn-secondary tab-btn" data-tab="messages">Messages</button>
+        </div>
+      </div>
+
+      <section id="tab-overview" class="card p-4">
+        <div class="dashboard-overview-header">
+          <div>
+            <h3 id="overview-title">Overview</h3>
+            <p class="text-muted" id="overview-subtitle">Loading your activity...</p>
+          </div>
+        </div>
+        <div class="overview-grid" id="overview-grid"></div>
+      </section>
+
+      <section id="tab-bookings" class="card p-4" style="display:none;">
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Equipment</th><th>Dates</th><th>Total</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="booking-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-listings" class="card p-4" style="display:none;">
+        <div class="section-header">
+          <h3>Your Listings</h3>
+          <button class="btn-primary" id="add-listing-toggle">Add New Listing</button>
+        </div>
+        <div id="listing-owner-note" class="dashboard-note" style="display:none;">
+          Listing equipment is available for owner accounts.
+        </div>
+        <form id="listing-form" class="listing-form" style="display:none;">
+          <input type="hidden" name="listing_id" id="listing-id">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Equipment name</label>
+              <input type="text" name="equipment_name" required>
+            </div>
+            <div class="form-group">
+              <label>Category</label>
+              <select name="category_id" required>
+                <option value="">Select category</option>
+                <option value="drones">Drones</option>
+                <option value="cameras">Cameras</option>
+                <option value="lenses">Camera Lenses</option>
+                <option value="audio">Audio Gear</option>
+                <option value="lighting">Lighting Equipment</option>
+                <option value="projectors">Projectors</option>
+                <option value="laptops">Laptops</option>
+                <option value="gaming">Gaming Gear</option>
+                <option value="accessories">Gadget Accessories</option>
+                <option value="other_gadgets">Other Gadgets</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Price per day</label>
+              <input type="number" name="price_per_day" min="1" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label>Security deposit</label>
+              <input type="number" name="security_deposit" min="0" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label>Condition</label>
+              <select name="condition_status" required>
+                <option value="new">New</option>
+                <option value="like_new">Like New</option>
+                <option value="good">Good</option>
+                <option value="fair">Fair</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Location</label>
+            <input type="text" name="general_location" required>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea name="description" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Photo</label>
+            <input type="file" id="listing-image" accept="image/*">
+          </div>
+          <div class="form-actions">
+            <button class="btn-secondary" type="button" id="cancel-listing">Cancel</button>
+            <button class="btn-primary" type="submit" id="save-listing">Submit for Approval</button>
+          </div>
+        </form>
+        <div id="listing-grid" class="grid grid-3"></div>
+      </section>
+
+      <section id="tab-favorites" class="card p-4" style="display:none;">
+        <div id="favorite-grid" class="grid grid-3"></div>
+      </section>
+
+      <section id="tab-withdrawals" class="card p-4" style="display:none;">
+        <div class="section-header">
+          <div>
+            <h3>Withdrawals</h3>
+            <p class="text-muted">Request payout from completed rental earnings. Security deposits are not included.</p>
+          </div>
+        </div>
+        <div class="overview-grid" id="withdrawal-summary-grid"></div>
+        <form id="withdrawal-form" class="listing-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Amount to withdraw</label>
+              <input type="number" id="withdrawal-amount" min="1" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label>Payout method</label>
+              <select id="withdrawal-method" required>
+                <option value="GCash">GCash</option>
+                <option value="Maya">Maya</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="GrabPay">GrabPay</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Account name</label>
+              <input type="text" id="withdrawal-account-name" required>
+            </div>
+            <div class="form-group">
+              <label>Account number / wallet number</label>
+              <input type="text" id="withdrawal-account-number" required>
+            </div>
+          </div>
+          <div class="booking-summary">
+            <div><span>Withdrawal fee</span><strong id="withdrawal-fee-preview">PHP 0.00</strong></div>
+            <div><span>Net payout</span><strong id="withdrawal-net-preview">PHP 0.00</strong></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn-primary" type="submit">Request Withdrawal</button>
+          </div>
+        </form>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Date</th><th>Method</th><th>Amount</th><th>Fee</th><th>Net</th><th>Status</th></tr>
+            </thead>
+            <tbody id="withdrawal-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-admin-users" class="card p-4" style="display:none;">
+        <div class="section-header">
+          <h3>User Management</h3>
+          <button class="btn-secondary" id="refresh-users">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Name</th><th>Email</th><th>Role</th><th>Type</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="admin-user-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-admin-approvals" class="card p-4" style="display:none;">
+        <div class="section-header">
+          <h3>Listing Approvals</h3>
+          <button class="btn-secondary" id="refresh-approvals">Refresh</button>
+        </div>
+        <div id="approval-grid" class="grid grid-3"></div>
+      </section>
+
+      <section id="tab-admin-withdrawals" class="card p-4" style="display:none;">
+        <div class="section-header">
+          <div>
+            <h3>Withdrawal Approvals</h3>
+            <p class="text-muted">Approve owner payouts and track platform fees.</p>
+          </div>
+          <button class="btn-secondary" id="refresh-withdrawals">Refresh</button>
+        </div>
+        <div class="overview-grid" id="admin-withdrawal-summary"></div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Owner</th><th>Method</th><th>Amount</th><th>Fee</th><th>Net Payout</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="admin-withdrawal-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-analytics" class="card p-4" style="display:none;">
+        <div class="section-header">
+          <div>
+            <h3 id="analytics-title">Analytics</h3>
+            <p class="text-muted" id="analytics-subtitle">Loading activity...</p>
+          </div>
+        </div>
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <h4>Bookings</h4>
+            <div class="chart-frame"><canvas id="bookings-chart"></canvas></div>
+          </div>
+          <div class="analytics-card">
+            <h4>Payments</h4>
+            <div class="chart-frame"><canvas id="earnings-chart"></canvas></div>
+          </div>
+          <div class="analytics-card">
+            <h4>Categories</h4>
+            <div class="chart-frame"><canvas id="popularity-chart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-messages" class="card p-4" style="display:none;">
+        <div class="section-header">
+          <div>
+            <h3>Messages</h3>
+            <p class="text-muted">Booking, payment, listing, and account updates.</p>
+          </div>
+          <button class="btn-secondary" id="mark-all-messages">Mark all read</button>
+        </div>
+        <div class="message-list" id="dashboard-message-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <div id="payment-modal" class="payment-modal">
+    <div class="payment-modal-backdrop" data-close-payment></div>
+    <form class="payment-panel" id="payment-form">
+      <button class="payment-close" type="button" data-close-payment aria-label="Close">&times;</button>
+      <h3>Payment</h3>
+      <p class="text-muted">Choose a wallet and payment option.</p>
+      <input type="hidden" id="payment-booking-id">
+      <input type="hidden" id="payment-total">
+      <input type="hidden" id="payment-deposit">
+
+      <div class="form-group">
+        <label>Payment Method</label>
+        <div class="payment-options">
+          <label><input type="radio" name="provider" value="gcash" checked><span class="payment-logo gcash">G</span> GCash</label>
+          <label><input type="radio" name="provider" value="maya"><span class="payment-logo maya">M</span> Maya</label>
+          <label><input type="radio" name="provider" value="bank_transfer"><span class="payment-logo bank">B</span> Bank Transfer</label>
+          <label><input type="radio" name="provider" value="grabpay"><span class="payment-logo grab">G</span> GrabPay</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Payment Option</label>
+        <div class="payment-options">
+          <label><input type="radio" name="payment_mode" value="deposit_only" checked> Deposit only</label>
+          <label><input type="radio" name="payment_mode" value="full_payment"> Full payment</label>
+        </div>
+      </div>
+
+      <div class="booking-summary">
+        <div><span>Pay now</span><strong id="payment-pay-now">PHP 0.00</strong></div>
+        <div><span>Balance at shop</span><strong id="payment-balance">PHP 0.00</strong></div>
+      </div>
+
+      <button class="btn-primary" type="submit">Confirm Payment</button>
+    </form>
+  </div>
+
+  <div id="deposit-modal" class="payment-modal">
+    <div class="payment-modal-backdrop" data-close-deposit></div>
+    <form class="payment-panel" id="deposit-form">
+      <button class="payment-close" type="button" data-close-deposit aria-label="Close">&times;</button>
+      <h3>Deposit Deduction</h3>
+      <p class="text-muted">Record the amount deducted and the reason for the renter.</p>
+      <input type="hidden" id="deposit-booking-id">
+      <input type="hidden" id="deposit-max">
+
+      <div class="booking-summary">
+        <div><span>Security deposit</span><strong id="deposit-total-label">PHP 0.00</strong></div>
+        <div><span>Refund after deduction</span><strong id="deposit-refund-label">PHP 0.00</strong></div>
+      </div>
+
+      <div class="form-group">
+        <label>Deduction amount</label>
+        <input type="number" id="deposit-deduct-amount" min="0" step="0.01" required>
+      </div>
+
+      <div class="form-group">
+        <label>Reason</label>
+        <textarea id="deposit-deduct-reason" required placeholder="Example: missing cable, late return, damage fee"></textarea>
+      </div>
+
+      <button class="btn-primary" type="submit">Confirm Deduction</button>
+    </form>
+  </div>
+
+  <div id="withdrawal-review-modal" class="payment-modal">
+    <div class="payment-modal-backdrop" data-close-withdrawal-review></div>
+    <form class="payment-panel" id="withdrawal-review-form">
+      <button class="payment-close" type="button" data-close-withdrawal-review aria-label="Close">&times;</button>
+      <h3 id="withdrawal-review-title">Review Withdrawal</h3>
+      <p class="text-muted" id="withdrawal-review-copy">Confirm the admin decision for this payout.</p>
+      <input type="hidden" id="withdrawal-review-id">
+      <input type="hidden" id="withdrawal-review-status">
+      <div class="form-group">
+        <label>Admin note</label>
+        <textarea id="withdrawal-review-note" placeholder="Optional for approval, recommended for rejection"></textarea>
+      </div>
+      <button class="btn-primary" type="submit" id="withdrawal-review-submit">Confirm</button>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="config.js"></script>
+  <script src="state.js"></script>
+  <script src="toast.js"></script>
+  <script src="components.js"></script>
+  <script src="utils.js"></script>
+  <script src="cloudinary-service.js"></script>
+  <script src="firebase-service.js"></script>
+  <script src="chart-service.js"></script>
+  <script src="app.js"></script>
+  <script>
+    function switchTab(tab) {
+      document.querySelectorAll('section[id^="tab-"]').forEach((section) => {
+        section.style.display = section.id === `tab-${tab}` ? 'block' : 'none';
+      });
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      if (tab === 'listings') {
+        initListingsTab();
+      } else if (tab === 'bookings') {
+        loadBookings();
+      } else if (tab === 'withdrawals') {
+        loadWithdrawalsTab();
+      } else if (tab === 'admin-users') {
+        loadAdminUsers();
+      } else if (tab === 'admin-approvals') {
+        loadAdminApprovals();
+      } else if (tab === 'admin-withdrawals') {
+        loadAdminWithdrawals();
+      } else if (tab === 'analytics') {
+        loadAnalytics();
+      } else if (tab === 'messages') {
+        loadMessages();
+      }
+    }
+
+    function canListEquipment(user) {
+      return user && user.role !== 'admin' && user.account_type === 'owner';
+    }
+
+    function isAdmin(user) {
+      return user?.role === 'admin';
+    }
+
+    function configureDashboardForRole() {
+      const user = app.getCurrentUser();
+      const admin = isAdmin(user);
+      const owner = user?.account_type === 'owner';
+
+      document.querySelectorAll('.admin-tab').forEach((tab) => {
+        tab.style.display = admin ? 'inline-flex' : 'none';
+      });
+      document.querySelectorAll('.booking-tab').forEach((tab) => {
+        tab.style.display = admin ? 'none' : 'inline-flex';
+      });
+      document.querySelectorAll('.user-tab').forEach((tab) => {
+        tab.style.display = admin || owner ? 'none' : 'inline-flex';
+      });
+      document.querySelectorAll('.owner-tab').forEach((tab) => {
+        tab.style.display = admin || !owner ? 'none' : 'inline-flex';
+      });
+    }
+
+    function renderOverviewCard(icon, label, value, note = '') {
+      return `
+        <div class="overview-card">
+          <i class="fas ${icon}"></i>
+          <span>${label}</span>
+          <strong>${value}</strong>
+          ${note ? `<small>${note}</small>` : ''}
+        </div>
+      `;
+    }
+
+    async function loadOverview() {
+      const user = app.getCurrentUser();
+      const grid = document.getElementById('overview-grid');
+      const title = document.getElementById('overview-title');
+      const subtitle = document.getElementById('overview-subtitle');
+      if (!user) return;
+
+      grid.innerHTML = '<p class="text-muted">Loading overview...</p>';
+
+      if (isAdmin(user)) {
+        title.textContent = 'Admin Overview';
+        subtitle.textContent = 'Platform users and listing review activity.';
+        const [usersResult, pendingResult, activeResult, withdrawalResult] = await Promise.all([
+          firebaseService.getAllUsers(),
+          firebaseService.getAdminListings('pending_approval'),
+          firebaseService.getAdminListings('active'),
+          firebaseService.getAllWithdrawals()
+        ]);
+        const totalUsers = usersResult.users?.length || 0;
+        const pendingListings = pendingResult.listings?.length || 0;
+        const activeListings = activeResult.listings?.length || 0;
+        const withdrawals = withdrawalResult.withdrawals || [];
+        const platformFees = withdrawals
+          .filter((withdrawal) => withdrawal.status === 'approved')
+          .reduce((sum, withdrawal) => sum + Number(withdrawal.fee || 0), 0);
+        grid.innerHTML = [
+          renderOverviewCard('fa-users', 'Users', totalUsers),
+          renderOverviewCard('fa-clock', 'Pending Listings', pendingListings),
+          renderOverviewCard('fa-circle-check', 'Active Listings', activeListings),
+          renderOverviewCard('fa-money-bill-transfer', 'Pending Withdrawals', withdrawals.filter((withdrawal) => withdrawal.status === 'pending').length),
+          renderOverviewCard('fa-sack-dollar', 'Platform Fees', formatMoney(platformFees), 'From approved withdrawals')
+        ].join('');
+        return;
+      }
+
+      const role = getBookingViewRole(user);
+      const renterResult = role === 'owner' ? { bookings: [] } : await firebaseService.getUserBookings(user.uid, 'renter');
+      const ownerResult = role === 'renter' ? { bookings: [] } : await firebaseService.getUserBookings(user.uid, 'owner');
+      const ownerListings = canListEquipment(user) ? await firebaseService.getOwnerListings(user.uid) : { listings: [] };
+      const renterBookings = renterResult.bookings || [];
+      const ownerBookings = ownerResult.bookings || [];
+      const listings = ownerListings.listings || [];
+      const spent = renterBookings.reduce((sum, booking) => sum + Number(booking.total_amount || 0), 0);
+      const earned = ownerBookings
+        .filter((booking) => ['approved', 'active_rental', 'completed'].includes(booking.booking_status))
+        .reduce((sum, booking) => sum + Number(booking.rental_fee || 0), 0);
+      const heldDeposits = ownerBookings
+        .filter((booking) => booking.deposit_status === 'held' && booking.booking_status !== 'pending_owner_approval')
+        .reduce((sum, booking) => sum + Number(booking.security_deposit || 0), 0);
+
+      if (role === 'owner') {
+        const withdrawalSummary = await firebaseService.getOwnerWithdrawalSummary(user.uid);
+        title.textContent = 'Owner Overview';
+        subtitle.textContent = 'Track equipment listings, rental requests, and earnings.';
+        grid.innerHTML = [
+          renderOverviewCard('fa-store', 'Rental Requests', ownerBookings.length),
+          renderOverviewCard('fa-camera', 'Your Listings', listings.length),
+          renderOverviewCard('fa-coins', 'Rental Earnings', formatMoney(earned), 'Deposit not included'),
+          renderOverviewCard('fa-wallet', 'Withdrawable', formatMoney(withdrawalSummary.available || 0), 'Completed rentals only'),
+          renderOverviewCard('fa-shield-halved', 'Deposits Held', formatMoney(heldDeposits), 'Protection money'),
+          renderOverviewCard('fa-hourglass-half', 'Pending Approval', listings.filter((listing) => listing.listing_status === 'pending_approval').length)
+        ].join('');
+        return;
+      }
+
+      title.textContent = 'Renter Overview';
+      subtitle.textContent = 'Track your booking requests and rental activity.';
+      grid.innerHTML = [
+        renderOverviewCard('fa-calendar-check', 'Bookings', renterBookings.length),
+        renderOverviewCard('fa-wallet', 'Total Spent', formatMoney(spent)),
+        renderOverviewCard('fa-credit-card', 'Awaiting Payment', renterBookings.filter((booking) => booking.booking_status === 'awaiting_payment').length),
+        renderOverviewCard('fa-circle-check', 'Approved Rentals', renterBookings.filter((booking) => ['approved', 'active_rental', 'completed'].includes(booking.booking_status)).length)
+      ].join('');
+    }
+
+    function renderOwnerListing(listing) {
+      const image = listing.images?.[0] || 'https://via.placeholder.com/400x280?text=Equipment';
+      return `
+        <div class="card listing-card" data-title="${escapeAttr(listing.equipment_name || 'Equipment')}" data-category="${escapeAttr(listing.category_name || Utils.getStatusText(listing.category_id || listing.condition_status || 'Gadget'))}" data-price="${Number(listing.price_per_day || 0).toFixed(2)}" data-location="${escapeAttr(listing.general_location || '')}" data-owner="You" data-image="${escapeAttr(image)}" data-description="${escapeAttr(listing.description || '')}">
+          <div class="listing-image" style="background-image:url('${image}')"></div>
+          <div class="listing-body">
+            <div class="listing-top">
+              <span class="chip">${Utils.getStatusText(listing.condition_status || 'condition')}</span>
+              <span class="chip">${Utils.getStatusText(listing.listing_status || 'pending')}</span>
+            </div>
+            <h3 class="listing-title">${listing.equipment_name || 'Equipment'}</h3>
+            <div class="listing-meta">
+              <span>PHP ${Number(listing.price_per_day || 0).toFixed(2)}/day</span>
+              <span>${listing.general_location || ''}</span>
+            </div>
+            <div class="listing-actions">
+              <button class="btn-secondary owner-edit-btn" data-id="${listing.id}">Edit</button>
+              <button class="btn-danger owner-delete-btn" data-id="${listing.id}">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getBookingViewRole(user) {
+      if (!user) return 'renter';
+      return user.account_type === 'owner' ? 'owner' : 'renter';
+    }
+
+    function renderBookingDashboardRow(booking, viewRole) {
+      const listing = booking.listing || {};
+      const title = listing.equipment_name || 'Equipment';
+      const start = booking.rental_start_datetime || '';
+      const end = booking.rental_end_datetime || '';
+      const status = booking.booking_status || 'pending';
+      const isOwnerView = booking._viewRole === 'owner' || viewRole === 'owner';
+      const canExportContract = isOwnerView && ['approved', 'active_rental', 'completed'].includes(status);
+      const depositLabel = booking.deposit_status ? ` <span class="chip">Deposit: ${Utils.getStatusText(booking.deposit_status)}</span>` : '';
+      const renterAction = !isOwnerView && status === 'awaiting_payment'
+        ? `<button class="btn-primary btn-sm booking-pay-btn" data-id="${booking.id}" data-total="${Number(booking.total_amount || 0)}" data-deposit="${Number(booking.security_deposit || 0)}">Pay Now</button>`
+        : '<span class="text-muted">-</span>';
+      let ownerActions = renterAction;
+      if (isOwnerView && status === 'pending_owner_approval') {
+        ownerActions = `<button class="btn-primary btn-sm booking-status-btn" data-id="${booking.id}" data-status="awaiting_payment">Approve</button>
+           <button class="btn-secondary btn-sm booking-status-btn" data-id="${booking.id}" data-status="rejected_by_owner">Reject</button>`;
+      } else if (isOwnerView && status === 'approved') {
+        ownerActions = `<button class="btn-primary btn-sm booking-status-btn" data-id="${booking.id}" data-status="active_rental">Start Rental</button>`;
+      } else if (isOwnerView && status === 'active_rental') {
+        ownerActions = `<button class="btn-primary btn-sm booking-status-btn" data-id="${booking.id}" data-status="completed">Complete</button>`;
+      } else if (isOwnerView && status === 'completed') {
+        ownerActions = booking.deposit_status === 'returned'
+          ? '<span class="chip">Deposit returned</span>'
+          : booking.deposit_status === 'deducted'
+            ? '<span class="chip">Deposit deducted</span>'
+            : `<button class="btn-primary btn-sm deposit-status-btn" data-id="${booking.id}" data-status="returned">Return Deposit</button>
+               <button class="btn-secondary btn-sm deposit-status-btn" data-id="${booking.id}" data-status="deducted">Deduct Deposit</button>`;
+      } else if (isOwnerView && status === 'awaiting_payment') {
+        ownerActions = '<span class="chip">Waiting payment</span>';
+      }
+      if (canExportContract) {
+        ownerActions += ` <button class="btn-secondary btn-sm contract-export-btn" data-id="${booking.id}"><i class="fas fa-file-export"></i> Export Contract</button>`;
+      }
+
+      return `
+        <tr>
+          <td>${title}${booking._viewRole ? ` <span class="chip">${booking._viewRole}</span>` : ''}</td>
+          <td>${start} to ${end}</td>
+          <td>PHP ${Number(booking.total_amount || 0).toFixed(2)}</td>
+          <td><span class="chip">${Utils.getStatusText(status)}</span>${depositLabel}</td>
+          <td>${ownerActions}</td>
+        </tr>
+      `;
+    }
+
+    async function loadBookings() {
+      const user = app.getCurrentUser();
+      const rows = document.getElementById('booking-rows');
+      if (!user) return;
+
+      const viewRole = getBookingViewRole(user);
+      rows.innerHTML = '<tr><td colspan="5">Loading bookings...</td></tr>';
+      const result = await firebaseService.getUserBookings(user.uid, viewRole);
+      const bookings = (result.success ? result.bookings : [])
+        .map((booking) => ({ ...booking, _viewRole: viewRole }))
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+      rows.dataset.bookings = JSON.stringify(bookings);
+
+      if (bookings.length === 0) {
+        rows.innerHTML = '<tr><td colspan="5">No bookings yet.</td></tr>';
+        return;
+      }
+      rows.innerHTML = bookings.map((booking) => renderBookingDashboardRow(booking, viewRole)).join('');
+    }
+
+    function formatMoney(value) {
+      return `PHP ${Number(value || 0).toFixed(2)}`;
+    }
+
+    function getLoadedBooking(bookingId) {
+      const rows = document.getElementById('booking-rows');
+      try {
+        return JSON.parse(rows.dataset.bookings || '[]').find((booking) => booking.id === bookingId);
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function appendContractText(parent, tagName, text, className = '') {
+      const element = parent.ownerDocument.createElement(tagName);
+      element.textContent = text;
+      if (className) element.className = className;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function appendContractBox(parent, heading, lines) {
+      const box = parent.ownerDocument.createElement('div');
+      box.className = 'box';
+      appendContractText(box, 'h2', heading);
+      lines.forEach((line, index) => {
+        const paragraph = parent.ownerDocument.createElement('p');
+        if (index === 0) {
+          const strong = parent.ownerDocument.createElement('strong');
+          strong.textContent = line;
+          paragraph.appendChild(strong);
+        } else {
+          paragraph.textContent = line;
+        }
+        box.appendChild(paragraph);
+      });
+      parent.appendChild(box);
+    }
+
+    function appendContractTable(parent, heading, rows) {
+      appendContractText(parent, 'h2', heading);
+      const table = parent.ownerDocument.createElement('table');
+      rows.forEach(([label, value]) => {
+        const row = parent.ownerDocument.createElement('tr');
+        const th = parent.ownerDocument.createElement('th');
+        const td = parent.ownerDocument.createElement('td');
+        th.textContent = label;
+        td.textContent = value;
+        row.append(th, td);
+        table.appendChild(row);
+      });
+      parent.appendChild(table);
+    }
+
+    async function exportOwnerContract(bookingId) {
+      const owner = app.getCurrentUser();
+      const booking = getLoadedBooking(bookingId);
+      if (!owner || !booking) {
+        showToast('Could not find booking details.', 'error');
+        return;
+      }
+
+      const renter = await firebaseService.getUser(booking.renter_id) || {};
+      const listing = booking.listing || {};
+      const printWindow = window.open('', '_blank', 'width=900,height=900');
+      if (!printWindow) {
+        showToast('Please allow popups to print the contract.', 'warning');
+        return;
+      }
+
+      const doc = printWindow.document;
+      const contractNumber = booking.booking_code || booking.id;
+      const preparedDate = new Date().toLocaleDateString('en-US');
+      const startDate = booking.rental_start_datetime ? new Date(booking.rental_start_datetime) : null;
+      const endDate = booking.rental_end_datetime ? new Date(booking.rental_end_datetime) : null;
+      const accessoryText = `${listing.accessories || ''}`.toLowerCase();
+      const paymentProvider = `${booking.payment_provider || ''}`.toLowerCase();
+      const selected = (value) => paymentProvider.includes(value) ? 'x' : ' ';
+      const hasAccessory = (value) => accessoryText.includes(value.toLowerCase()) ? 'x' : ' ';
+      const blank = '';
+      const money = (value) => Number(value || 0) > 0 ? formatMoney(value) : 'PHP';
+      const dateOnly = (date) => date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('en-US') : blank;
+      const timeOnly = (date) => date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : blank;
+      const duration = startDate && endDate && !Number.isNaN(startDate.getTime()) && !Number.isNaN(endDate.getTime())
+        ? `${Utils.calculateDuration(startDate, endDate)} day(s)`
+        : blank;
+
+      doc.body.innerHTML = '';
+      doc.head.innerHTML = '';
+      doc.title = `Rental Contract ${contractNumber}`;
+
+      const style = doc.createElement('style');
+      style.textContent = [
+        'body { font-family: Arial, sans-serif; color: #111827; margin: 36px; line-height: 1.45; }',
+        'h1 { font-size: 24px; text-align: center; margin: 0 0 14px; letter-spacing: 0; }',
+        'h2 { font-size: 15px; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #9ca3af; }',
+        'h3 { font-size: 13px; margin: 18px 0 8px; }',
+        'p { margin: 7px 0; }',
+        '.actions { margin-bottom: 24px; }',
+        '.actions button { background: #2f6fed; color: #fff; border: 0; border-radius: 6px; padding: 10px 14px; cursor: pointer; }',
+        '.intro { margin: 0 auto 18px; max-width: 760px; }',
+        '.line { display: flex; gap: 8px; align-items: baseline; min-height: 24px; }',
+        '.label { min-width: 230px; font-weight: 700; }',
+        '.value { flex: 1; border-bottom: 1px solid #111827; min-height: 20px; padding: 0 4px; }',
+        '.checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; margin: 8px 0 12px; }',
+        '.textarea-line { border-bottom: 1px solid #111827; min-height: 24px; margin: 6px 0; }',
+        '.sign-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 18px; }',
+        '.signature-block { break-inside: avoid; page-break-inside: avoid; }',
+        '.signature-block .line { margin: 8px 0; }',
+        '.signature-block .label { min-width: 96px; }',
+        '.small { color: #4b5563; font-size: 12px; }',
+        '@media print {',
+        '  * { box-sizing: border-box; }',
+        '  .actions { display: none; }',
+        '  body { margin: 14mm; font-size: 11px; line-height: 1.32; }',
+        '  h1 { font-size: 18px; margin-bottom: 8px; }',
+        '  h2 { font-size: 13px; margin-top: 16px; break-after: avoid; page-break-after: avoid; }',
+        '  h3 { font-size: 12px; margin-top: 10px; break-after: avoid; page-break-after: avoid; }',
+        '  p { margin: 4px 0; }',
+        '  .line { min-height: 18px; break-inside: avoid; page-break-inside: avoid; }',
+        '  .label { min-width: 170px; }',
+        '  .value { min-height: 17px; }',
+        '  .checklist { grid-template-columns: repeat(2, 1fr); gap: 2px 16px; break-inside: avoid; page-break-inside: avoid; }',
+        '  .textarea-line { min-height: 18px; margin: 3px 0; }',
+        '  .sign-grid { display: block; margin-top: 10px; }',
+        '  .signature-block { margin-top: 14px; break-inside: avoid; page-break-inside: avoid; }',
+        '  .signature-block .line { display: flex; margin: 5px 0; }',
+        '  .signature-block .label { min-width: 90px; }',
+        '}'
+      ].join('\n');
+      doc.head.appendChild(style);
+
+      const add = (tag, text, className = '') => appendContractText(doc.body, tag, text, className);
+      const field = (label, value = '') => {
+        const row = doc.createElement('div');
+        row.className = 'line';
+        const labelEl = doc.createElement('span');
+        labelEl.className = 'label';
+        labelEl.textContent = label;
+        const valueEl = doc.createElement('span');
+        valueEl.className = 'value';
+        valueEl.textContent = value || '';
+        row.append(labelEl, valueEl);
+        doc.body.appendChild(row);
+      };
+      const textareaLines = (count = 3) => {
+        for (let index = 0; index < count; index += 1) {
+          const line = doc.createElement('div');
+          line.className = 'textarea-line';
+          doc.body.appendChild(line);
+        }
+      };
+      const checklist = (items) => {
+        const grid = doc.createElement('div');
+        grid.className = 'checklist';
+        items.forEach(([mark, text]) => {
+          const item = doc.createElement('div');
+          item.textContent = `[${mark}] ${text}`;
+          grid.appendChild(item);
+        });
+        doc.body.appendChild(grid);
+      };
+      const signatureBlock = (title, rows) => {
+        const block = doc.createElement('div');
+        block.className = 'signature-block';
+        const heading = doc.createElement('h3');
+        heading.textContent = title;
+        block.appendChild(heading);
+        rows.forEach(([label, value]) => {
+          const line = doc.createElement('div');
+          line.className = 'line';
+          const labelEl = doc.createElement('span');
+          labelEl.className = 'label';
+          labelEl.textContent = label;
+          const valueEl = doc.createElement('span');
+          valueEl.className = 'value';
+          valueEl.textContent = value || '';
+          line.append(labelEl, valueEl);
+          block.appendChild(line);
+        });
+        return block;
+      };
+
+      const actions = doc.createElement('div');
+      actions.className = 'actions';
+      const printButton = doc.createElement('button');
+      printButton.type = 'button';
+      printButton.textContent = 'Print Contract';
+      printButton.addEventListener('click', () => printWindow.print());
+      actions.appendChild(printButton);
+      doc.body.appendChild(actions);
+
+      add('h1', 'PRINTABLE EQUIPMENT RENTAL AGREEMENT');
+      add('p', 'This Equipment Rental Agreement is prepared by the equipment owner and printed for physical signing during the pickup or release of the rented equipment.', 'intro');
+      add('p', 'The renter must read, review, and sign this agreement before the equipment is released.', 'intro');
+      field('AGREEMENT NO.:', contractNumber);
+      field('BOOKING NO.:', booking.booking_code || booking.id);
+      field('DATE PREPARED:', preparedDate);
+
+      add('h2', '1. PARTIES INVOLVED');
+      add('h3', 'OWNER / LENDER INFORMATION');
+      field('Full Name:', owner.full_name || owner.email || '');
+      field('Contact Number:', owner.phone || '');
+      field('Address:', owner.address || '');
+      field('Valid ID Presented, if applicable:', owner.verification_status === 'verified' ? 'Verified in system' : '');
+
+      add('h3', 'RENTER INFORMATION');
+      field('Full Name:', renter.full_name || renter.email || '');
+      field('Contact Number:', renter.phone || '');
+      field('Address:', renter.address || '');
+      field('Valid ID Presented:', renter.verification_status === 'verified' ? 'Verified in system' : '');
+      field('ID Number:', renter.id_number || '');
+      field('Emergency Contact Name:', renter.emergency_contact_name || '');
+      field('Emergency Contact Number:', renter.emergency_contact_number || '');
+
+      add('h3', 'CO-MAKER INFORMATION');
+      add('p', 'The co-maker is a person who knows the renter and may be contacted if the renter becomes unreachable, fails to return the equipment, damages the equipment, or has unresolved rental obligations.');
+      field('Full Name:', renter.co_maker_name || '');
+      field('Contact Number:', renter.co_maker_contact_number || '');
+      field('Address:', renter.co_maker_address || '');
+      field('Relationship to Renter:', renter.co_maker_relationship || '');
+      field('Valid ID Presented:', renter.co_maker_valid_id || '');
+      field('ID Number, if applicable:', renter.co_maker_id_number || '');
+
+      add('h2', '2. EQUIPMENT DETAILS');
+      field('Equipment Name:', listing.equipment_name || '');
+      field('Category:', listing.category_name || listing.category_id || '');
+      field('Brand / Model:', listing.brand_model || listing.brand_name || listing.model || '');
+      field('Serial Number:', listing.serial_number || '');
+      field('Condition Before Release:', Utils.getStatusText(listing.condition_status || ''));
+      add('p', 'Included Accessories:');
+      checklist([
+        [hasAccessory('charger'), 'Charger'],
+        [hasAccessory('battery'), 'Battery'],
+        [hasAccessory('memory'), 'Memory Card'],
+        [hasAccessory('cable'), 'Cable'],
+        [hasAccessory('bag'), 'Bag / Case'],
+        [hasAccessory('tripod'), 'Tripod / Stand'],
+        [hasAccessory('remote'), 'Remote / Controller'],
+        [hasAccessory('lens'), 'Lens'],
+        [hasAccessory('microphone'), 'Microphone'],
+        [hasAccessory('adapter'), 'Power Adapter'],
+        [' ', 'Other: _______________________________']
+      ]);
+      add('p', 'Additional Included Items:');
+      textareaLines(3);
+      add('p', 'Existing Damage / Remarks Before Release:');
+      textareaLines(3);
+
+      add('h2', '3. RENTAL PERIOD');
+      field('Rental Start Date:', dateOnly(startDate));
+      field('Rental Start Time:', timeOnly(startDate));
+      field('Expected Return Date:', dateOnly(endDate));
+      field('Expected Return Time:', timeOnly(endDate));
+      field('Total Rental Duration:', duration);
+      add('p', 'The renter agrees to return the equipment on or before the expected return date and time stated above.');
+
+      add('h2', '4. RENTAL PAYMENT DETAILS');
+      field('Rental Price per Day:', money(listing.price_per_day));
+      field('Number of Rental Days:', duration);
+      field('Total Rental Fee:', money(booking.rental_fee));
+      field('Security Deposit:', money(booking.security_deposit));
+      field('Security Deposit Status:', Utils.getStatusText(booking.deposit_status || 'held'));
+      field('Delivery / Pickup Fee, if any:', money(booking.delivery_fee));
+      field('Other Charges:', 'PHP');
+      field('Total Amount Paid:', money(booking.amount_paid));
+      field('Remaining Balance, if any:', money(booking.balance_due));
+      add('p', 'Payment Method:');
+      checklist([
+        [' ', 'Cash'],
+        [selected('gcash'), 'GCash'],
+        [selected('maya'), 'Maya'],
+        [selected('bank'), 'Bank Transfer'],
+        [paymentProvider && !['gcash', 'maya', 'bank'].some((item) => paymentProvider.includes(item)) ? 'x' : ' ', 'Other: _______________________________']
+      ]);
+      field('Payment Reference Number, if applicable:', booking.payment_reference || '');
+
+      add('h2', '5. SECURITY DEPOSIT');
+      add('p', 'The renter agrees to provide the required security deposit before or during the release of the equipment.');
+      add('p', 'The security deposit may be refunded after the equipment is returned complete, on time, and in the same condition as released.');
+      add('p', 'The owner may deduct from the security deposit for late return, damage, missing accessories, cleaning or restoration cost, unpaid rental balance, or other agreed penalties.');
+      add('p', 'Security Deposit Received by Owner:');
+      checklist([[Number(booking.security_deposit || 0) > 0 ? 'x' : ' ', 'Yes'], [Number(booking.security_deposit || 0) > 0 ? ' ' : 'x', 'No']]);
+
+      add('h2', '6. EQUIPMENT RELEASE / PICKUP CONFIRMATION');
+      field('Pickup Date:', dateOnly(startDate));
+      field('Pickup Time:', timeOnly(startDate));
+      field('Pickup Location:', listing.general_location || '');
+      add('p', 'The renter confirms that they inspected the equipment before accepting it.');
+      add('p', 'The renter also confirms that the equipment and included accessories were received in the condition stated in this agreement.');
+      add('p', 'Owner Release Remarks:');
+      textareaLines(2);
+      add('p', 'Renter Pickup Remarks:');
+      textareaLines(2);
+
+      add('h2', '7. RENTER RESPONSIBILITIES');
+      [
+        'Use the equipment carefully and responsibly.',
+        'Use the equipment only for lawful and proper purposes.',
+        'Not sell, pawn, lend, transfer, or sub-rent the equipment to another person.',
+        'Not repair, open, modify, or tamper with the equipment without the owner permission.',
+        'Keep the equipment safe from loss, theft, water damage, physical damage, or misuse.',
+        'Return the equipment on time and in the same condition as received.',
+        'Return all included accessories together with the equipment.',
+        'Pay for any damage, loss, missing accessories, or late return penalties if applicable.',
+        'Immediately inform the owner if any problem occurs during the rental period.',
+        'Accept responsibility for the equipment from the time it is released until it is returned and accepted by the owner.'
+      ].forEach((item, index) => add('p', `${String.fromCharCode(97 + index)}. ${item}`));
+
+      add('h2', '8. OWNER RESPONSIBILITIES');
+      [
+        'Provide accurate information about the equipment.',
+        'Release the equipment in working condition.',
+        'Disclose existing damage or defects before release.',
+        'Provide all included accessories listed in this agreement.',
+        'Return the security deposit if the equipment is returned complete, on time, and in good condition.',
+        'Avoid false claims of damage, loss, or missing accessories.',
+        'Inspect the equipment with the renter during release and return.'
+      ].forEach((item, index) => add('p', `${String.fromCharCode(97 + index)}. ${item}`));
+
+      add('h2', '9. CO-MAKER ACKNOWLEDGMENT');
+      add('p', 'The co-maker confirms that they personally know the renter.');
+      add('p', 'The co-maker acknowledges that they may be contacted by the owner or platform if the renter becomes unreachable, fails to return the equipment, damages the equipment, loses the equipment, or has unresolved rental obligations.');
+      add('p', 'The co-maker does not take possession of the equipment unless separately agreed by the owner and renter.');
+
+      add('h2', '10. LATE RETURN POLICY');
+      add('p', 'If the renter does not return the equipment on the agreed return date and time, late fees may apply.');
+      field('Late Fee per Hour:', `PHP ${APP_CONFIG.fees.defaultLateFeePerHour.toFixed(2)}`);
+      field('Late Fee per Day:', `PHP ${APP_CONFIG.fees.defaultLateFeePerDay.toFixed(2)}`);
+      add('p', 'The late fee may be deducted from the security deposit or charged separately if the deposit is not enough.');
+
+      add('h2', '11. DAMAGE, LOSS, OR MISSING ACCESSORIES');
+      add('p', 'If the equipment is returned damaged, incomplete, or not working due to renter misuse, the renter agrees to pay the repair or replacement cost.');
+      add('p', 'Possible charges include repair cost, replacement cost, missing accessory cost, cleaning fee, late return fee, and other related charges.');
+      field('Replacement Cost of Equipment:', money(listing.replacement_cost));
+      add('p', 'If the equipment is lost, stolen, pawned, sold, transferred, or not returned, the renter may be required to pay the full replacement cost of the equipment.');
+
+      add('h2', '12. PROHIBITED USE');
+      [
+        'Illegal activities',
+        'Dangerous or unsafe activities',
+        'Activities that may damage the equipment',
+        'Unauthorized commercial use, if not allowed by the owner',
+        'Sub-rental or transfer to another person',
+        'Pawning, selling, or lending the equipment',
+        'Any use outside the agreed purpose',
+        'Any use that violates the owner rental rules'
+      ].forEach((item) => add('p', `- ${item}`));
+
+      add('h2', '13. RETURN OF EQUIPMENT');
+      field('Return Date:', dateOnly(endDate));
+      field('Return Time:', timeOnly(endDate));
+      field('Return Location:', listing.general_location || '');
+      add('p', 'Condition Upon Return:');
+      checklist([
+        [' ', 'Good condition'],
+        [' ', 'With damage'],
+        [' ', 'With missing accessories'],
+        [' ', 'Late return'],
+        [' ', 'Under review']
+      ]);
+      add('p', 'Returned Accessories Checklist:');
+      checklist([
+        [hasAccessory('charger'), 'Charger'],
+        [hasAccessory('battery'), 'Battery'],
+        [hasAccessory('memory'), 'Memory Card'],
+        [hasAccessory('cable'), 'Cable'],
+        [hasAccessory('bag'), 'Bag / Case'],
+        [hasAccessory('tripod'), 'Tripod / Stand'],
+        [hasAccessory('remote'), 'Remote / Controller'],
+        [hasAccessory('lens'), 'Lens'],
+        [hasAccessory('microphone'), 'Microphone'],
+        [hasAccessory('adapter'), 'Power Adapter'],
+        [' ', 'Other: _______________________________']
+      ]);
+      ['Missing Accessories, if any:', 'Damage Description, if any:'].forEach((label) => {
+        add('p', label);
+        textareaLines(2);
+      });
+      ['Late Fee:', 'Damage Fee:', 'Missing Item Fee:', 'Cleaning Fee:', 'Other Charges:', 'Total Deduction:', 'Security Deposit Refund:'].forEach((label) => field(label, 'PHP'));
+      add('p', 'Owner Return Remarks:');
+      textareaLines(2);
+      add('p', 'Renter Return Remarks:');
+      textareaLines(2);
+
+      add('h2', '14. SECURITY DEPOSIT REFUND');
+      add('p', 'The security deposit shall be refunded to the renter after the owner confirms that:');
+      checklist([
+        [' ', 'The equipment was returned on time.'],
+        [' ', 'The equipment was returned in good condition.'],
+        [' ', 'All accessories were returned complete.'],
+        [' ', 'There are no unpaid balances.'],
+        [' ', 'There are no damage, loss, or late return charges.']
+      ]);
+      add('p', 'If deductions are made, the owner must indicate the reason and amount of deduction in this agreement.');
+      add('p', 'Reason for Deduction:');
+      textareaLines(2);
+
+      add('h2', '15. DISPUTE OR COMPLAINT');
+      add('p', 'If there is a disagreement regarding damage, missing accessories, payment, refund, late return, or any other rental issue, either party may request admin review through the system.');
+      add('p', 'The admin may review booking details, payment records, printed agreement, equipment photos, return photos, uploaded evidence, statements from both parties, and other supporting documents.');
+      add('p', 'Both parties agree to cooperate during the review process.');
+
+      add('h2', '16. CANCELLATION POLICY');
+      add('p', 'The renter may cancel the booking before the equipment is released, subject to the cancellation policy of the owner or platform.');
+      add('p', 'The owner may cancel only for valid reasons such as equipment unavailability, emergency, incorrect booking information, or safety concerns.');
+      add('p', 'Cancellation Reason, if applicable:');
+      textareaLines(2);
+      field('Cancellation Fee, if any:', 'PHP');
+
+      add('h2', '17. AGREEMENT CONFIRMATION');
+      add('p', 'By signing below, the owner, renter, and co-maker confirm that they have read, understood, and agreed to the terms stated in this Equipment Rental Agreement.');
+      add('p', 'The renter confirms that they received the equipment and accepts responsibility for it during the rental period.');
+      add('p', 'The owner confirms that the equipment information stated in this agreement is true and accurate.');
+      add('p', 'The co-maker confirms that they know the renter and may be contacted if the renter becomes unreachable, fails to return the equipment, damages the equipment, loses the equipment, or has unresolved rental obligations.');
+
+      const signatures = doc.createElement('div');
+      signatures.className = 'sign-grid';
+      signatures.appendChild(signatureBlock('OWNER / LENDER', [
+        ['Name:', owner.full_name || owner.email || ''],
+        ['Signature:', ''],
+        ['Date Signed:', '']
+      ]));
+      signatures.appendChild(signatureBlock('RENTER', [
+        ['Name:', renter.full_name || renter.email || ''],
+        ['Signature:', ''],
+        ['Date Signed:', '']
+      ]));
+      signatures.appendChild(signatureBlock('CO-MAKER', [
+        ['Name:', renter.co_maker_name || ''],
+        ['Signature:', ''],
+        ['Date Signed:', '']
+      ]));
+      doc.body.appendChild(signatures);
+      printWindow.focus();
+    }
+
+    function getLastSixMonthLabels() {
+      const labels = [];
+      const now = new Date();
+      for (let index = 5; index >= 0; index -= 1) {
+        const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
+        labels.push(date.toLocaleDateString('en-US', { month: 'short' }));
+      }
+      return labels;
+    }
+
+    function countByMonth(items, labels, dateField = 'created_at') {
+      const counts = Object.fromEntries(labels.map((label) => [label, 0]));
+      items.forEach((item) => {
+        const date = new Date(item[dateField] || item.created_at || 0);
+        if (Number.isNaN(date.getTime())) return;
+        const label = date.toLocaleDateString('en-US', { month: 'short' });
+        if (Object.prototype.hasOwnProperty.call(counts, label)) counts[label] += 1;
+      });
+      return labels.map((label) => counts[label]);
+    }
+
+    function sumByMonth(items, labels, field) {
+      const totals = Object.fromEntries(labels.map((label) => [label, 0]));
+      items.forEach((item) => {
+        const date = new Date(item.created_at || item.paid_at || 0);
+        if (Number.isNaN(date.getTime())) return;
+        const label = date.toLocaleDateString('en-US', { month: 'short' });
+        if (Object.prototype.hasOwnProperty.call(totals, label)) totals[label] += Number(item[field] || 0);
+      });
+      return labels.map((label) => totals[label]);
+    }
+
+    function getCategoryData(listings, bookings) {
+      const counts = {};
+      listings.forEach((listing) => {
+        const category = listing.category_name || listing.category_id || 'Other';
+        counts[category] = (counts[category] || 0) + 1;
+      });
+      bookings.forEach((booking) => {
+        const listing = booking.listing || {};
+        const category = listing.category_name || listing.category_id || 'Other';
+        counts[category] = (counts[category] || 0) + 1;
+      });
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      return {
+        labels: entries.length ? entries.map(([label]) => label) : ['No data'],
+        values: entries.length ? entries.map(([, value]) => value) : [1]
+      };
+    }
+
+    async function loadAnalytics() {
+      const user = app.getCurrentUser();
+      if (!user || typeof ChartService === 'undefined') return;
+
+      const title = document.getElementById('analytics-title');
+      const subtitle = document.getElementById('analytics-subtitle');
+      const role = getBookingViewRole(user);
+      const labels = getLastSixMonthLabels();
+      let bookings = [];
+      let listings = [];
+      let chartTitle = 'Your Analytics';
+      let chartSubtitle = 'Rental activity for the last six months.';
+
+      if (isAdmin(user)) {
+        const [bookingResult, listingResult, userResult] = await Promise.all([
+          firebaseService.getAllBookings(),
+          firebaseService.getAdminListings(),
+          firebaseService.getAllUsers()
+        ]);
+        bookings = bookingResult.bookings || [];
+        listings = listingResult.listings || [];
+        chartTitle = 'Platform Analytics';
+        chartSubtitle = `${userResult.users?.length || 0} users, ${listings.length} listings, ${bookings.length} bookings.`;
+      } else if (role === 'owner') {
+        const [bookingResult, listingResult] = await Promise.all([
+          firebaseService.getUserBookings(user.uid, 'owner'),
+          firebaseService.getOwnerListings(user.uid)
+        ]);
+        bookings = bookingResult.bookings || [];
+        listings = listingResult.listings || [];
+        chartTitle = 'Owner Analytics';
+        chartSubtitle = 'Requests, payments, and listed equipment performance.';
+      } else {
+        const bookingResult = await firebaseService.getUserBookings(user.uid, 'renter');
+        bookings = bookingResult.bookings || [];
+        listings = bookings.map((booking) => booking.listing).filter(Boolean);
+        chartTitle = 'Renter Analytics';
+        chartSubtitle = 'Your rental requests and payment activity.';
+      }
+
+      title.textContent = chartTitle;
+      subtitle.textContent = chartSubtitle;
+      const categoryData = getCategoryData(listings, bookings);
+
+      ChartService.renderBookingsChart('bookings-chart', {
+        labels,
+        datasets: [{
+          label: 'Bookings',
+          data: countByMonth(bookings, labels),
+          borderColor: '#2f6fed',
+          backgroundColor: 'rgba(47, 111, 237, 0.16)',
+          tension: 0.35,
+          fill: true
+        }]
+      });
+      ChartService.renderEarningsChart('earnings-chart', {
+        labels,
+        datasets: [{
+          label: 'Payments',
+          data: sumByMonth(bookings, labels, 'amount_paid'),
+          backgroundColor: '#12a87c'
+        }]
+      });
+      ChartService.renderPopularityChart('popularity-chart', {
+        labels: categoryData.labels,
+        datasets: [{
+          data: categoryData.values,
+          backgroundColor: ['#2f6fed', '#12a87c', '#f59f00', '#e24b4a', '#7c3aed']
+        }]
+      });
+    }
+
+    function renderMessageItem(notification) {
+      const unreadClass = notification.is_read ? '' : 'is-unread';
+      const title = Utils.sanitize(notification.title || 'Update');
+      const message = Utils.sanitize(notification.message || '');
+      return `
+        <div class="message-item ${unreadClass}" data-id="${notification.id}">
+          <div class="message-icon"><i class="fas fa-${notification.type === 'payment' ? 'credit-card' : notification.type === 'booking' ? 'calendar-check' : notification.type === 'listing' ? 'camera' : 'bell'}"></i></div>
+          <div>
+            <div class="message-title-row">
+              <strong>${title}</strong>
+              <span>${notification.created_at ? Utils.formatDateTime(notification.created_at) : ''}</span>
+            </div>
+            <p>${message}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadMessages() {
+      const user = app.getCurrentUser();
+      const list = document.getElementById('dashboard-message-list');
+      if (!user || !list) return;
+
+      list.innerHTML = '<p class="text-muted">Loading messages...</p>';
+      const result = await firebaseService.getUserNotifications(user.uid, 50);
+      const notifications = result.notifications || [];
+      if (notifications.length === 0) {
+        list.innerHTML = '<p class="text-muted">No messages yet.</p>';
+        return;
+      }
+      list.innerHTML = notifications.map(renderMessageItem).join('');
+    }
+
+    function openPaymentModal(button) {
+      document.getElementById('payment-booking-id').value = button.dataset.id;
+      document.getElementById('payment-total').value = button.dataset.total || 0;
+      document.getElementById('payment-deposit').value = button.dataset.deposit || 0;
+      document.querySelector('[name="payment_mode"][value="deposit_only"]').checked = true;
+      updatePaymentSummary();
+      document.getElementById('payment-modal').classList.add('show');
+    }
+
+    function closePaymentModal() {
+      document.getElementById('payment-modal').classList.remove('show');
+    }
+
+    function openDepositModal(bookingId) {
+      const booking = getLoadedBooking(bookingId);
+      if (!booking) {
+        showToast('Could not find booking details.', 'error');
+        return;
+      }
+
+      const deposit = Number(booking.security_deposit || 0);
+      document.getElementById('deposit-booking-id').value = bookingId;
+      document.getElementById('deposit-max').value = deposit;
+      document.getElementById('deposit-deduct-amount').value = '';
+      document.getElementById('deposit-deduct-amount').max = String(deposit);
+      document.getElementById('deposit-deduct-reason').value = '';
+      document.getElementById('deposit-total-label').textContent = formatMoney(deposit);
+      document.getElementById('deposit-refund-label').textContent = formatMoney(deposit);
+      document.getElementById('deposit-modal').classList.add('show');
+    }
+
+    function closeDepositModal() {
+      document.getElementById('deposit-modal').classList.remove('show');
+    }
+
+    function openWithdrawalReviewModal(withdrawalId, status) {
+      document.getElementById('withdrawal-review-id').value = withdrawalId;
+      document.getElementById('withdrawal-review-status').value = status;
+      document.getElementById('withdrawal-review-note').value = '';
+      document.getElementById('withdrawal-review-title').textContent = status === 'approved'
+        ? 'Approve Withdrawal'
+        : 'Reject Withdrawal';
+      document.getElementById('withdrawal-review-copy').textContent = status === 'approved'
+        ? 'The owner payout will be marked approved and the withdrawal fee becomes platform profit.'
+        : 'Add a reason so the owner understands why the payout was rejected.';
+      document.getElementById('withdrawal-review-submit').textContent = status === 'approved'
+        ? 'Approve Withdrawal'
+        : 'Reject Withdrawal';
+      document.getElementById('withdrawal-review-modal').classList.add('show');
+    }
+
+    function closeWithdrawalReviewModal() {
+      document.getElementById('withdrawal-review-modal').classList.remove('show');
+    }
+
+    function updateDepositSummary() {
+      const deposit = Number(document.getElementById('deposit-max').value || 0);
+      const deduction = Number(document.getElementById('deposit-deduct-amount').value || 0);
+      document.getElementById('deposit-refund-label').textContent = formatMoney(Math.max(deposit - deduction, 0));
+    }
+
+    function updatePaymentSummary() {
+      const total = Number(document.getElementById('payment-total').value || 0);
+      const deposit = Number(document.getElementById('payment-deposit').value || 0);
+      const mode = document.querySelector('[name="payment_mode"]:checked')?.value || 'deposit_only';
+      const payNow = mode === 'full_payment' ? total : deposit;
+      const balance = Math.max(total - payNow, 0);
+
+      document.getElementById('payment-pay-now').textContent = formatMoney(payNow);
+      document.getElementById('payment-balance').textContent = formatMoney(balance);
+    }
+
+    function resetListingForm() {
+      const form = document.getElementById('listing-form');
+      form.reset();
+      document.getElementById('listing-id').value = '';
+      document.getElementById('save-listing').textContent = 'Submit for Approval';
+    }
+
+    function showListingForm() {
+      document.getElementById('listing-form').style.display = 'block';
+      document.getElementById('listing-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function editOwnerListing(listingId) {
+      const result = await firebaseService.getListing(listingId);
+      if (!result.success) {
+        showToast(result.error || 'Listing not found.', 'error');
+        return;
+      }
+
+      const listing = result.listing;
+      const form = document.getElementById('listing-form');
+      form.elements.listing_id.value = listing.id;
+      form.elements.equipment_name.value = listing.equipment_name || '';
+      form.elements.category_id.value = listing.category_id || '';
+      form.elements.price_per_day.value = listing.price_per_day || '';
+      form.elements.security_deposit.value = listing.security_deposit || '';
+      form.elements.condition_status.value = listing.condition_status || 'good';
+      form.elements.general_location.value = listing.general_location || '';
+      form.elements.description.value = listing.description || '';
+      document.getElementById('save-listing').textContent = 'Update Listing';
+      showListingForm();
+    }
+
+    async function loadOwnerListings() {
+      const grid = document.getElementById('listing-grid');
+      const user = app.getCurrentUser();
+      if (!user) return;
+
+      grid.innerHTML = '<p class="text-muted">Loading listings...</p>';
+      const result = await firebaseService.getOwnerListings(user.uid);
+      if (!result.success || result.listings.length === 0) {
+        grid.innerHTML = '<p class="text-muted">No listings yet. Add your first equipment above.</p>';
+        return;
+      }
+      grid.innerHTML = result.listings.map(renderOwnerListing).join('');
+    }
+
+    function getWithdrawalFee(amount) {
+      const grossAmount = Number(amount || 0);
+      const percentFee = grossAmount * (Number(APP_CONFIG.fees.withdrawalFeePercent || 0) / 100);
+      const minimumFee = Number(APP_CONFIG.fees.minimumWithdrawalFee || 0);
+      return Math.min(grossAmount, Math.max(percentFee, minimumFee));
+    }
+
+    function updateWithdrawalPreview() {
+      const amount = Number(document.getElementById('withdrawal-amount').value || 0);
+      const fee = amount > 0 ? getWithdrawalFee(amount) : 0;
+      document.getElementById('withdrawal-fee-preview').textContent = formatMoney(fee);
+      document.getElementById('withdrawal-net-preview').textContent = formatMoney(Math.max(amount - fee, 0));
+    }
+
+    function renderWithdrawalRow(withdrawal) {
+      return `
+        <tr>
+          <td>${withdrawal.created_at ? Utils.formatDateTime(withdrawal.created_at) : ''}</td>
+          <td>${withdrawal.payout_method || ''}<br><small class="text-muted">${withdrawal.account_number || ''}</small></td>
+          <td>${formatMoney(withdrawal.amount)}</td>
+          <td>${formatMoney(withdrawal.fee)}</td>
+          <td>${formatMoney(withdrawal.net_amount)}</td>
+          <td><span class="chip">${Utils.getStatusText(withdrawal.status || 'pending')}</span></td>
+        </tr>
+      `;
+    }
+
+    async function loadWithdrawalsTab() {
+      const user = app.getCurrentUser();
+      const summaryGrid = document.getElementById('withdrawal-summary-grid');
+      const rows = document.getElementById('withdrawal-rows');
+      if (!user) return;
+
+      summaryGrid.innerHTML = '<p class="text-muted">Loading withdrawal balance...</p>';
+      rows.innerHTML = '<tr><td colspan="6">Loading withdrawals...</td></tr>';
+      const summary = await firebaseService.getOwnerWithdrawalSummary(user.uid);
+      const withdrawals = summary.withdrawals || [];
+
+      summaryGrid.innerHTML = [
+        renderOverviewCard('fa-wallet', 'Available', formatMoney(summary.available || 0), 'Completed rental fees'),
+        renderOverviewCard('fa-clock', 'Pending', formatMoney(summary.pendingAmount || 0), 'Waiting admin approval'),
+        renderOverviewCard('fa-circle-check', 'Withdrawn', formatMoney(summary.approvedAmount || 0), 'Approved payouts'),
+        renderOverviewCard('fa-receipt', 'Platform Fees Paid', formatMoney(summary.platformFees || 0))
+      ].join('');
+
+      document.getElementById('withdrawal-amount').max = Number(summary.available || 0);
+      updateWithdrawalPreview();
+
+      if (!withdrawals.length) {
+        rows.innerHTML = '<tr><td colspan="6">No withdrawal requests yet.</td></tr>';
+        return;
+      }
+      rows.innerHTML = withdrawals.map(renderWithdrawalRow).join('');
+    }
+
+    function renderAdminWithdrawalRow(withdrawal) {
+      const ownerName = withdrawal.owner?.full_name || withdrawal.owner_name || withdrawal.owner_email || 'Owner';
+      const actions = withdrawal.status === 'pending'
+        ? `<button class="btn-primary btn-sm withdrawal-action-btn" data-id="${withdrawal.id}" data-status="approved">Approve</button>
+           <button class="btn-secondary btn-sm withdrawal-action-btn" data-id="${withdrawal.id}" data-status="rejected">Reject</button>`
+        : '<span class="text-muted">-</span>';
+      return `
+        <tr>
+          <td>${ownerName}<br><small class="text-muted">${withdrawal.owner_email || withdrawal.owner?.email || ''}</small></td>
+          <td>${withdrawal.payout_method || ''}<br><small class="text-muted">${withdrawal.account_name || ''} ${withdrawal.account_number || ''}</small></td>
+          <td>${formatMoney(withdrawal.amount)}</td>
+          <td>${formatMoney(withdrawal.fee)}</td>
+          <td>${formatMoney(withdrawal.net_amount)}</td>
+          <td><span class="chip">${Utils.getStatusText(withdrawal.status || 'pending')}</span></td>
+          <td>${actions}</td>
+        </tr>
+      `;
+    }
+
+    async function loadAdminWithdrawals() {
+      const summary = document.getElementById('admin-withdrawal-summary');
+      const rows = document.getElementById('admin-withdrawal-rows');
+      summary.innerHTML = '<p class="text-muted">Loading withdrawal activity...</p>';
+      rows.innerHTML = '<tr><td colspan="7">Loading withdrawals...</td></tr>';
+
+      const result = await firebaseService.getAllWithdrawals();
+      const withdrawals = result.withdrawals || [];
+      const approved = withdrawals.filter((withdrawal) => withdrawal.status === 'approved');
+      const pending = withdrawals.filter((withdrawal) => withdrawal.status === 'pending');
+      const platformFees = approved.reduce((sum, withdrawal) => sum + Number(withdrawal.fee || 0), 0);
+      const payoutTotal = approved.reduce((sum, withdrawal) => sum + Number(withdrawal.net_amount || 0), 0);
+
+      summary.innerHTML = [
+        renderOverviewCard('fa-clock', 'Pending Requests', pending.length),
+        renderOverviewCard('fa-sack-dollar', 'Platform Profit', formatMoney(platformFees), 'Approved withdrawal fees'),
+        renderOverviewCard('fa-money-bill-transfer', 'Owner Payouts', formatMoney(payoutTotal), 'Approved net payouts')
+      ].join('');
+
+      if (!withdrawals.length) {
+        rows.innerHTML = '<tr><td colspan="7">No withdrawal requests yet.</td></tr>';
+        return;
+      }
+      rows.innerHTML = withdrawals.map(renderAdminWithdrawalRow).join('');
+    }
+
+    function renderAdminUserRow(user) {
+      const status = user.status || 'active';
+      const nextStatus = status === 'active' ? 'suspended' : 'active';
+      const actionLabel = status === 'active' ? 'Suspend' : 'Activate';
+      const accountType = user.account_type === 'owner' ? 'owner' : 'renter';
+      return `
+        <tr>
+          <td>${user.full_name || user.username || 'User'}</td>
+          <td>${user.email || ''}</td>
+          <td><span class="chip">${user.role || 'user'}</span></td>
+          <td>${accountType}</td>
+          <td>${Utils.getStatusText(status)}</td>
+          <td>
+            ${user.role === 'admin' ? '<span class="text-muted">Protected</span>' : `<button class="btn-secondary btn-sm user-status-btn" data-id="${user.uid || user.id}" data-status="${nextStatus}">${actionLabel}</button>`}
+          </td>
+        </tr>
+      `;
+    }
+
+    async function loadAdminUsers() {
+      const body = document.getElementById('admin-user-rows');
+      body.innerHTML = '<tr><td colspan="6">Loading users...</td></tr>';
+      const result = await firebaseService.getAllUsers();
+      if (!result.success || result.users.length === 0) {
+        body.innerHTML = '<tr><td colspan="6">No users found.</td></tr>';
+        return;
+      }
+      body.innerHTML = result.users.map(renderAdminUserRow).join('');
+    }
+
+    function renderApprovalCard(listing) {
+      const image = listing.images?.[0] || 'https://via.placeholder.com/400x280?text=Equipment';
+      return `
+        <div class="card listing-card" data-title="${escapeAttr(listing.equipment_name || 'Equipment')}" data-category="${escapeAttr(listing.category_name || Utils.getStatusText(listing.category_id || 'Gadget'))}" data-price="${Number(listing.price_per_day || 0).toFixed(2)}" data-location="${escapeAttr(listing.general_location || '')}" data-owner="${escapeAttr(listing.owner_id || 'Owner')}" data-image="${escapeAttr(image)}" data-description="${escapeAttr(listing.description || '')}">
+          <div class="listing-image" style="background-image:url('${image}')"></div>
+          <div class="listing-body">
+            <div class="listing-top">
+              <span class="chip">${listing.category_name || Utils.getStatusText(listing.category_id || 'Gadget')}</span>
+              <span class="chip">${Utils.getStatusText(listing.listing_status || 'pending')}</span>
+            </div>
+            <h3 class="listing-title">${listing.equipment_name || 'Equipment'}</h3>
+            <div class="listing-meta">
+              <span>PHP ${Number(listing.price_per_day || 0).toFixed(2)}/day</span>
+              <span>${listing.general_location || ''}</span>
+            </div>
+            <div class="listing-actions">
+              <button class="btn-primary approval-btn" data-id="${listing.id}" data-status="active">Approve</button>
+              <button class="btn-secondary approval-btn" data-id="${listing.id}" data-status="rejected">Reject</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadAdminApprovals() {
+      const grid = document.getElementById('approval-grid');
+      grid.innerHTML = '<p class="text-muted">Loading pending listings...</p>';
+      const result = await firebaseService.getAdminListings('pending_approval');
+      if (!result.success || result.listings.length === 0) {
+        grid.innerHTML = '<p class="text-muted">No pending listings.</p>';
+        return;
+      }
+      grid.innerHTML = result.listings.map(renderApprovalCard).join('');
+    }
+
+    function initListingsTab() {
+      const user = app.getCurrentUser();
+      const addButton = document.getElementById('add-listing-toggle');
+      const note = document.getElementById('listing-owner-note');
+      const form = document.getElementById('listing-form');
+
+      if (!canListEquipment(user)) {
+        addButton.style.display = 'none';
+        form.style.display = 'none';
+        note.style.display = 'block';
+        return;
+      }
+
+      addButton.style.display = 'inline-flex';
+      note.style.display = 'none';
+      loadOwnerListings();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('add-listing-toggle').addEventListener('click', () => {
+      resetListingForm();
+      showListingForm();
+    });
+
+    document.getElementById('cancel-listing').addEventListener('click', () => {
+      resetListingForm();
+      document.getElementById('listing-form').style.display = 'none';
+    });
+
+    document.getElementById('listing-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = app.getCurrentUser();
+      if (!canListEquipment(user)) {
+        showToast('Only owner accounts can list equipment.', 'warning');
+        return;
+      }
+
+      const saveButton = document.getElementById('save-listing');
+      const imageFile = document.getElementById('listing-image').files[0];
+      const data = Object.fromEntries(new FormData(e.target));
+      const listingId = data.listing_id;
+      const images = [];
+
+      saveButton.disabled = true;
+      saveButton.textContent = listingId ? 'Updating...' : 'Submitting...';
+
+      try {
+        if (imageFile) {
+          const upload = await cloudinaryService.uploadImage(imageFile, { folder: 'listings' });
+          if (!upload.success) {
+            showToast(upload.error || 'Image upload failed.', 'error');
+            return;
+          }
+          images.push(upload.url);
+        }
+
+        const payload = {
+          ...data,
+          listing_id: undefined,
+          category_name: data.category_id.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase()),
+          price_per_day: Number(data.price_per_day),
+          security_deposit: Number(data.security_deposit),
+          images
+        };
+        delete payload.listing_id;
+        if (listingId && images.length === 0) {
+          delete payload.images;
+        }
+
+        const result = listingId
+          ? await firebaseService.updateListing(listingId, {
+              ...payload,
+              listing_status: 'pending_approval'
+            })
+          : await firebaseService.createListing(user.uid, payload);
+
+        if (result.success) {
+          showToast(listingId ? 'Listing updated and sent for approval.' : 'Listing submitted for admin approval.', 'success');
+          resetListingForm();
+          e.target.style.display = 'none';
+          await loadOwnerListings();
+        } else {
+          showToast(result.error || 'Could not save listing.', 'error');
+        }
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = document.getElementById('listing-id').value ? 'Update Listing' : 'Submit for Approval';
+      }
+    });
+
+    document.getElementById('listing-grid').addEventListener('click', async (e) => {
+      const editButton = e.target.closest('.owner-edit-btn');
+      const deleteButton = e.target.closest('.owner-delete-btn');
+
+      if (editButton) {
+        await editOwnerListing(editButton.dataset.id);
+        return;
+      }
+
+      if (deleteButton) {
+        if (!confirm('Delete this listing?')) return;
+        const result = await firebaseService.deleteListing(deleteButton.dataset.id);
+        if (result.success) {
+          showToast('Listing deleted.', 'success');
+          await loadOwnerListings();
+        } else {
+          showToast(result.error || 'Could not delete listing.', 'error');
+        }
+      }
+    });
+
+    document.getElementById('booking-rows').addEventListener('click', async (e) => {
+      const payButton = e.target.closest('.booking-pay-btn');
+      if (payButton) {
+        openPaymentModal(payButton);
+        return;
+      }
+
+      const contractButton = e.target.closest('.contract-export-btn');
+      if (contractButton) {
+        await exportOwnerContract(contractButton.dataset.id);
+        return;
+      }
+
+      const depositButton = e.target.closest('.deposit-status-btn');
+      if (depositButton) {
+        const status = depositButton.dataset.status;
+        if (status === 'deducted') {
+          openDepositModal(depositButton.dataset.id);
+          return;
+        }
+
+        const result = await firebaseService.updateDepositStatus(depositButton.dataset.id, {
+          status,
+          amount_deducted: 0,
+          reason: ''
+        });
+        if (result.success) {
+          showToast(status === 'returned' ? 'Deposit marked as returned.' : 'Deposit deduction recorded.', 'success');
+          await loadBookings();
+          await loadOverview();
+        }
+        return;
+      }
+
+      const button = e.target.closest('.booking-status-btn');
+      if (!button) return;
+
+      const result = await firebaseService.updateBookingStatus(button.dataset.id, button.dataset.status);
+      if (result.success) {
+        showToast('Booking updated.', 'success');
+        await loadBookings();
+        await loadOverview();
+      }
+    });
+
+    document.querySelectorAll('[data-close-payment]').forEach((item) => {
+      item.addEventListener('click', closePaymentModal);
+    });
+
+    document.querySelectorAll('[data-close-deposit]').forEach((item) => {
+      item.addEventListener('click', closeDepositModal);
+    });
+
+    document.querySelectorAll('[data-close-withdrawal-review]').forEach((item) => {
+      item.addEventListener('click', closeWithdrawalReviewModal);
+    });
+
+    document.querySelectorAll('[name="payment_mode"]').forEach((input) => {
+      input.addEventListener('change', updatePaymentSummary);
+    });
+
+    document.getElementById('deposit-deduct-amount').addEventListener('input', updateDepositSummary);
+
+    document.getElementById('payment-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const total = Number(document.getElementById('payment-total').value || 0);
+      const deposit = Number(document.getElementById('payment-deposit').value || 0);
+      const mode = document.querySelector('[name="payment_mode"]:checked')?.value || 'deposit_only';
+      const payNow = mode === 'full_payment' ? total : deposit;
+      const balance = Math.max(total - payNow, 0);
+
+      const result = await firebaseService.processPayment(document.getElementById('payment-booking-id').value, {
+        provider: document.querySelector('[name="provider"]:checked')?.value || 'gcash',
+        payment_mode: mode,
+        amount_paid: payNow,
+        balance_due: balance
+      });
+
+      if (result.success) {
+        showToast('Payment confirmed.', 'success');
+        closePaymentModal();
+        await loadBookings();
+        await loadOverview();
+      }
+    });
+
+    document.getElementById('deposit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bookingId = document.getElementById('deposit-booking-id').value;
+      const deposit = Number(document.getElementById('deposit-max').value || 0);
+      const amountDeducted = Number(document.getElementById('deposit-deduct-amount').value || 0);
+      const reason = document.getElementById('deposit-deduct-reason').value.trim();
+
+      if (Number.isNaN(amountDeducted) || amountDeducted < 0 || amountDeducted > deposit) {
+        showToast(`Enter a valid amount up to ${formatMoney(deposit)}.`, 'error');
+        return;
+      }
+      if (!reason) {
+        showToast('Please enter a reason for the deduction.', 'warning');
+        return;
+      }
+
+      const result = await firebaseService.updateDepositStatus(bookingId, {
+        status: 'deducted',
+        amount_deducted: amountDeducted,
+        reason
+      });
+      if (result.success) {
+        showToast('Deposit deduction recorded.', 'success');
+        closeDepositModal();
+        await loadBookings();
+        await loadOverview();
+      }
+    });
+
+    document.getElementById('withdrawal-amount').addEventListener('input', updateWithdrawalPreview);
+
+    document.getElementById('withdrawal-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = app.getCurrentUser();
+      if (!user || !canListEquipment(user)) {
+        showToast('Only owner accounts can request withdrawals.', 'warning');
+        return;
+      }
+
+      const submitButton = e.target.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      submitButton.textContent = 'Submitting...';
+      const result = await firebaseService.createWithdrawalRequest(user, {
+        amount: Number(document.getElementById('withdrawal-amount').value || 0),
+        payout_method: document.getElementById('withdrawal-method').value,
+        account_name: document.getElementById('withdrawal-account-name').value.trim(),
+        account_number: document.getElementById('withdrawal-account-number').value.trim()
+      });
+      submitButton.disabled = false;
+      submitButton.textContent = 'Request Withdrawal';
+
+      if (result.success) {
+        showToast('Withdrawal request sent for admin approval.', 'success');
+        e.target.reset();
+        updateWithdrawalPreview();
+        await loadWithdrawalsTab();
+        await loadOverview();
+      } else {
+        showToast(result.error || 'Could not request withdrawal.', 'error');
+      }
+    });
+
+    document.getElementById('refresh-users').addEventListener('click', loadAdminUsers);
+    document.getElementById('refresh-approvals').addEventListener('click', loadAdminApprovals);
+    document.getElementById('refresh-withdrawals').addEventListener('click', loadAdminWithdrawals);
+    document.getElementById('mark-all-messages').addEventListener('click', async () => {
+      const user = app.getCurrentUser();
+      if (!user) return;
+      const result = await firebaseService.markAllNotificationsRead(user.uid);
+      if (result.success) {
+        showToast('Messages marked as read.', 'success');
+        await loadMessages();
+        app.updateNotificationBadge();
+      }
+    });
+
+    document.getElementById('dashboard-message-list').addEventListener('click', async (e) => {
+      const item = e.target.closest('.message-item');
+      if (!item || !item.classList.contains('is-unread')) return;
+      const result = await firebaseService.markNotificationRead(item.dataset.id);
+      if (result.success) {
+        item.classList.remove('is-unread');
+        app.updateNotificationBadge();
+      }
+    });
+
+    document.getElementById('admin-withdrawal-rows').addEventListener('click', async (e) => {
+      const button = e.target.closest('.withdrawal-action-btn');
+      if (!button) return;
+
+      openWithdrawalReviewModal(button.dataset.id, button.dataset.status);
+    });
+
+    document.getElementById('withdrawal-review-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = app.getCurrentUser();
+      const status = document.getElementById('withdrawal-review-status').value;
+      const note = document.getElementById('withdrawal-review-note').value.trim();
+      if (status === 'rejected' && !note) {
+        showToast('Please add a rejection reason.', 'warning');
+        return;
+      }
+
+      const result = await firebaseService.updateWithdrawalStatus(
+        document.getElementById('withdrawal-review-id').value,
+        status,
+        user?.uid || '',
+        note
+      );
+      if (result.success) {
+        showToast(status === 'approved' ? 'Withdrawal approved.' : 'Withdrawal rejected.', 'success');
+        closeWithdrawalReviewModal();
+        await loadAdminWithdrawals();
+        await loadOverview();
+      } else {
+        showToast(result.error || 'Could not update withdrawal.', 'error');
+      }
+    });
+
+    document.getElementById('admin-user-rows').addEventListener('click', async (e) => {
+      const button = e.target.closest('.user-status-btn');
+      if (!button) return;
+
+      const result = await firebaseService.updateUserStatus(button.dataset.id, button.dataset.status);
+      if (result.success) {
+        showToast('User status updated.', 'success');
+        loadAdminUsers();
+      }
+    });
+
+    document.getElementById('approval-grid').addEventListener('click', async (e) => {
+      const button = e.target.closest('.approval-btn');
+      if (!button) return;
+
+      const result = await firebaseService.updateListing(button.dataset.id, {
+        listing_status: button.dataset.status,
+        approved_at: button.dataset.status === 'active' ? new Date().toISOString() : null
+      });
+      if (result.success) {
+        showToast(`Listing ${button.dataset.status === 'active' ? 'approved' : 'rejected'}.`, 'success');
+        loadAdminApprovals();
+      }
+    });
+
+    window.addEventListener('load', async () => {
+      await app.init();
+      configureDashboardForRole();
+      await loadOverview();
+      const requestedTab = new URLSearchParams(window.location.search).get('tab') || 'overview';
+      const requestedButton = document.querySelector(`.tab-btn[data-tab="${requestedTab}"]`);
+      switchTab(requestedButton && requestedButton.style.display !== 'none' ? requestedTab : 'overview');
+    });
+  </script>
+</body>
+</html>

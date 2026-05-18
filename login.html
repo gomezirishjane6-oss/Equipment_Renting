@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Equipment Renting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="animations.css">
+</head>
+<body>
+  <main class="auth-page fade-in-up">
+    <section class="auth-panel">
+      <a href="index.html" class="auth-brand"><img class="brand-logo" src="logo.png" alt="Equipment Renting logo"><span>Equipment Renting</span></a>
+      <div class="auth-card">
+        <div class="auth-header">
+          <h2>Welcome back</h2>
+          <p>Sign in to manage rentals, listings, and bookings.</p>
+        </div>
+
+        <form id="login-form" class="auth-form">
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" autocomplete="email" required>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn-primary" type="submit" id="login-btn">Login</button>
+        </form>
+
+        <p class="auth-switch">No account? <a href="register.html">Create one</a></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="config.js"></script>
+  <script src="state.js"></script>
+  <script src="toast.js"></script>
+  <script src="utils.js"></script>
+  <script src="firebase-service.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const loginBtn = document.getElementById('login-btn');
+
+      if (!email || !password) {
+        showToast('Email and password are required.', 'error');
+        return;
+      }
+
+      loginBtn.disabled = true;
+      try {
+        if (!firebaseService.initialized) {
+          await firebaseService.init();
+        }
+        const result = await firebaseService.loginUser(email, password);
+        if (result.success) {
+          showToast('Login successful', 'success');
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 800);
+        } else {
+          showToast(result.error, 'error');
+        }
+      } catch (error) {
+        showToast(error.message, 'error');
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+
+    window.addEventListener('load', async () => {
+      await firebaseService.waitForAuthReady();
+      if (firebaseService.currentUser) {
+        window.location.href = 'dashboard.html';
+      }
+    });
+  </script>
+</body>
+</html>

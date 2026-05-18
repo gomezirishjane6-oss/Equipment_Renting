@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Listing Detail - Equipment Renting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="animations.css">
+</head>
+<body>
+  <header id="header"></header>
+
+  <main class="section fade-in-up listing-detail-page">
+    <div class="container listing-detail-layout">
+      <section class="listing-detail-main">
+        <div id="main-image" class="listing-detail-image"></div>
+        <div class="listing-detail-body">
+          <span class="chip" id="listing-category">Gadget</span>
+          <h2 id="listing-title">Loading listing...</h2>
+          <p id="listing-location" class="listing-detail-muted"></p>
+          <p id="listing-description"></p>
+          <div id="listing-specs" class="listing-detail-specs"></div>
+        </div>
+      </section>
+
+      <aside class="booking-panel">
+        <div>
+          <span class="listing-detail-muted">Rental price</span>
+          <h3 id="listing-price">PHP 0.00 / day</h3>
+        </div>
+        <div class="booking-line">
+          <span>Security deposit</span>
+          <strong id="listing-deposit">PHP 0.00</strong>
+        </div>
+        <div class="form-group">
+          <label for="start-date">Start Date</label>
+          <input type="date" id="start-date">
+        </div>
+        <div class="form-group">
+          <label for="end-date">End Date</label>
+          <input type="date" id="end-date">
+        </div>
+        <div class="booking-summary">
+          <div><span>Days</span><strong id="booking-days">0</strong></div>
+          <div><span>Rental fee</span><strong id="booking-rental-fee">PHP 0.00</strong></div>
+          <div><span>Total</span><strong id="booking-total">PHP 0.00</strong></div>
+        </div>
+        <button class="btn-primary" id="confirm-booking">Request Booking</button>
+        <button class="btn-secondary" id="message-owner">Message Owner</button>
+      </aside>
+    </div>
+
+    <div class="container section">
+      <h3>Reviews</h3>
+      <div id="reviews" class="dashboard-note">No reviews yet.</div>
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="config.js"></script>
+  <script src="state.js"></script>
+  <script src="toast.js"></script>
+  <script src="components.js"></script>
+  <script src="utils.js"></script>
+  <script src="firebase-service.js"></script>
+  <script src="app.js"></script>
+  <script>
+    let currentListing = null;
+
+    function formatMoney(value) {
+      return `PHP ${Number(value || 0).toFixed(2)}`;
+    }
+
+    function getBookingDays() {
+      const start = document.getElementById('start-date').value;
+      const end = document.getElementById('end-date').value;
+      if (!start || !end) return 0;
+
+      const diff = Math.ceil((new Date(end) - new Date(start)) / 86400000) + 1;
+      return diff > 0 ? diff : 0;
+    }
+
+    function updateBookingSummary() {
+      const days = getBookingDays();
+      const price = Number(currentListing?.price_per_day || 0);
+      const deposit = Number(currentListing?.security_deposit || 0);
+      const rentalFee = days * price;
+
+      document.getElementById('booking-days').textContent = days;
+      document.getElementById('booking-rental-fee').textContent = formatMoney(rentalFee);
+      document.getElementById('booking-total').textContent = formatMoney(rentalFee + deposit);
+    }
+
+    function renderListingDetail(listing) {
+      const image = listing.images?.[0] || 'https://via.placeholder.com/800x600?text=Equipment';
+      document.getElementById('main-image').style.backgroundImage = `url('${image}')`;
+      document.getElementById('listing-category').textContent = listing.category_name || Utils.getStatusText(listing.category_id || 'Gadget');
+      document.getElementById('listing-title').textContent = listing.equipment_name || 'Equipment';
+      document.getElementById('listing-location').textContent = listing.general_location || '';
+      document.getElementById('listing-description').textContent = listing.description || 'No description provided.';
+      document.getElementById('listing-price').textContent = `${formatMoney(listing.price_per_day)} / day`;
+      document.getElementById('listing-deposit').textContent = formatMoney(listing.security_deposit);
+      document.getElementById('listing-specs').innerHTML = `
+        <span>Condition: ${Utils.getStatusText(listing.condition_status || 'Not specified')}</span>
+        <span>Status: ${Utils.getStatusText(listing.listing_status || 'active')}</span>
+        <span>Owner: ${listing.owner_name || 'Owner'}</span>
+      `;
+      updateBookingSummary();
+    }
+
+    window.addEventListener('load', async () => {
+      await app.init();
+      const listingId = new URLSearchParams(window.location.search).get('id');
+      if (!listingId) {
+        showToast('Listing not found.', 'error');
+        return;
+      }
+
+      const result = await firebaseService.getListing(listingId);
+      if (!result.success) {
+        showToast(result.error || 'Listing not found.', 'error');
+        return;
+      }
+
+      currentListing = result.listing;
+      renderListingDetail(currentListing);
+
+      document.getElementById('start-date').addEventListener('change', updateBookingSummary);
+      document.getElementById('end-date').addEventListener('change', updateBookingSummary);
+
+      document.getElementById('confirm-booking').addEventListener('click', async () => {
+        const user = app.getCurrentUser();
+        if (!user) {
+          showToast('Please login to book this item.', 'warning');
+          setTimeout(() => window.location.href = 'login.html', 800);
+          return;
+        }
+        if (user.role === 'admin') {
+          showToast('Admins cannot rent equipment.', 'warning');
+          return;
+        }
+        if (user.uid === currentListing.owner_id) {
+          showToast('You cannot book your own listing.', 'warning');
+          return;
+        }
+
+        const days = getBookingDays();
+        if (days <= 0) {
+          showToast('Please choose a valid date range.', 'warning');
+          return;
+        }
+
+        const rentalFee = days * Number(currentListing.price_per_day || 0);
+        const securityDeposit = Number(currentListing.security_deposit || 0);
+        const booking = await firebaseService.createBooking({
+          listing_id: currentListing.id,
+          owner_id: currentListing.owner_id,
+          renter_id: user.uid,
+          rental_start_datetime: document.getElementById('start-date').value,
+          rental_end_datetime: document.getElementById('end-date').value,
+          rental_fee: rentalFee,
+          security_deposit: securityDeposit,
+          platform_fee: 0,
+          total_amount: rentalFee + securityDeposit
+        });
+
+        if (booking.success) {
+          showToast('Booking request sent.', 'success');
+          setTimeout(() => window.location.href = 'dashboard.html', 900);
+        }
+      });
+
+      document.getElementById('message-owner').addEventListener('click', async () => {
+        const user = app.getCurrentUser();
+        if (!user) {
+          showToast('Please login to message the owner.', 'warning');
+          setTimeout(() => window.location.href = 'login.html', 800);
+          return;
+        }
+        if (user.role === 'admin') {
+          showToast('Admins cannot message owners as renters.', 'warning');
+          return;
+        }
+        if (user.uid === currentListing.owner_id) {
+          showToast('This is your own listing.', 'info');
+          return;
+        }
+
+        const result = await firebaseService.startConversation({
+          listing: currentListing,
+          renter: user,
+          ownerId: currentListing.owner_id
+        });
+        if (result.success) {
+          window.location.href = `messages.html?conversation=${encodeURIComponent(result.conversationId)}`;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

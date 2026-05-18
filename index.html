@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equipment Renting - Home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="skeleton.css">
+    <link rel="stylesheet" href="animations.css">
+</head>
+<body>
+    <header id="header"></header>
+
+    <main class="fade-in-up">
+        <section class="section hero">
+            <div class="container hero-grid">
+                <div>
+                    <h1>Rent the Tools You Need, List What You Own</h1>
+                    <p class="hero-subtitle">A trusted marketplace for equipment rentals with approvals and protection for both sides.</p>
+                    <div class="hero-search">
+                        <input id="hero-keyword" type="text" placeholder="Search equipment">
+                        <select id="hero-category">
+                            <option value="">All Categories</option>
+                        </select>
+                        <button class="btn-primary" id="hero-search-btn">Search</button>
+                    </div>
+                    <div class="hero-counters">
+                        <div class="counter">
+                            <span id="count-listings">0</span>
+                            <p>Listings</p>
+                        </div>
+                        <div class="counter">
+                            <span id="count-users">0</span>
+                            <p>Users</p>
+                        </div>
+                        <div class="counter">
+                            <span id="count-categories">0</span>
+                            <p>Categories</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-art" aria-label="Camera equipment available for rent">
+                    <img class="hero-art-photo" src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1000&q=80" alt="Camera equipment for rent">
+                    <div class="hero-art-badge">
+                        <img src="logo.png" alt="Equipment Renting logo">
+                        <span>Verified gadget rentals</span>
+                    </div>
+                    <div class="hero-art-caption">
+                        <strong>Book cameras, drones, audio gear, and accessories.</strong>
+                        <span>Approved listings with deposits and owner protection.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <h2>Browse by Category</h2>
+                <div class="category-row" id="category-row"></div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Featured Listings</h2>
+                    <a href="browse.html" class="btn-secondary">View All</a>
+                </div>
+                <div id="featured-listings" class="grid grid-3"></div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="section-header">
+                    <h2>How It Works</h2>
+                    <div class="pill-switch">
+                        <button class="btn-secondary" id="toggle-renter">For Renters</button>
+                        <button class="btn-secondary" id="toggle-owner">For Owners</button>
+                    </div>
+                </div>
+                <div class="grid grid-3" id="how-it-works"></div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <h2>Why Choose Us</h2>
+                <div class="home-feature-grid">
+                    <div class="home-feature-card">
+                        <i class="fas fa-shield-halved"></i>
+                        <h3>Verified Listings</h3>
+                        <p>Listings go through review before renters can book them.</p>
+                    </div>
+                    <div class="home-feature-card">
+                        <i class="fas fa-wallet"></i>
+                        <h3>Clear Deposits</h3>
+                        <p>Rental fees and deposits are shown before checkout.</p>
+                    </div>
+                    <div class="home-feature-card">
+                        <i class="fas fa-calendar-check"></i>
+                        <h3>Easy Booking</h3>
+                        <p>Choose dates, review details, and manage requests in one place.</p>
+                    </div>
+                    <div class="home-feature-card">
+                        <i class="fas fa-user-lock"></i>
+                        <h3>Owner Protection</h3>
+                        <p>Approval, deposits, and disputes help protect listed gear.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer id="footer"></footer>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="config.js"></script>
+    <script src="state.js"></script>
+    <script src="toast.js"></script>
+    <script src="components.js"></script>
+    <script src="utils.js"></script>
+    <script src="firebase-service.js"></script>
+    <script src="app.js"></script>
+    <script>
+        const counters = [
+            { id: 'count-listings', value: 1200 },
+            { id: 'count-users', value: 5400 },
+            { id: 'count-categories', value: 28 }
+        ];
+
+        function animateCount(id, target) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let current = 0;
+            const step = Math.max(1, Math.floor(target / 60));
+            function tick() {
+                current += step;
+                if (current >= target) {
+                    el.textContent = target;
+                    return;
+                }
+                el.textContent = current;
+                requestAnimationFrame(tick);
+            }
+            tick();
+        }
+
+        const renterSteps = [
+            { icon: 'fa-magnifying-glass', title: 'Find gear', text: 'Search cameras, drones, audio gear, and other gadgets near you.' },
+            { icon: 'fa-calendar-days', title: 'Pick dates', text: 'Choose your rental period and review the price before booking.' },
+            { icon: 'fa-box-open', title: 'Use and return', text: 'Meet the owner, use the equipment, then return it on schedule.' }
+        ];
+
+        const ownerSteps = [
+            { icon: 'fa-camera-retro', title: 'List equipment', text: 'Add photos, price, location, and condition details for your gear.' },
+            { icon: 'fa-circle-check', title: 'Get approved', text: 'Admin review keeps the marketplace safer and more trustworthy.' },
+            { icon: 'fa-coins', title: 'Earn from rentals', text: 'Manage bookings and track listing activity from your dashboard.' }
+        ];
+
+        function renderSteps(steps, activeMode = 'renter') {
+            const container = document.getElementById('how-it-works');
+            if (!container) return;
+            container.innerHTML = steps.map((step, index) => `
+                <div class="home-step-card">
+                    <span>${index + 1}</span>
+                    <i class="fas ${step.icon}"></i>
+                    <h3>${step.title}</h3>
+                    <p>${step.text}</p>
+                </div>
+            `).join('');
+            document.getElementById('toggle-renter')?.classList.toggle('active', activeMode === 'renter');
+            document.getElementById('toggle-owner')?.classList.toggle('active', activeMode === 'owner');
+        }
+
+        async function loadFeaturedProducts() {
+            const featuredEl = document.getElementById('featured-listings');
+            if (!featuredEl) return;
+
+            featuredEl.innerHTML = Array.from({ length: 8 }).map(() => renderSkeletonCard()).join('');
+            const result = await firebaseService.getListings({ limit: 8 });
+            if (result.success) {
+                featuredEl.innerHTML = result.listings.map(renderListingCard).join('');
+            } else {
+                featuredEl.innerHTML = '<p class="text-muted">No featured listings available.</p>';
+            }
+        }
+
+        async function initLanding() {
+            await app.init();
+            await loadFeaturedProducts();
+
+            counters.forEach(c => animateCount(c.id, c.value));
+            renderSteps(renterSteps);
+
+            document.getElementById('toggle-renter')?.addEventListener('click', () => renderSteps(renterSteps, 'renter'));
+            document.getElementById('toggle-owner')?.addEventListener('click', () => renderSteps(ownerSteps, 'owner'));
+
+            document.getElementById('hero-search-btn')?.addEventListener('click', () => {
+                const keyword = document.getElementById('hero-keyword').value.trim();
+                const category = document.getElementById('hero-category').value;
+                const params = new URLSearchParams();
+                if (keyword) params.set('q', keyword);
+                if (category) params.set('category', category);
+                window.location.href = `browse.html?${params.toString()}`;
+            });
+
+            const categoryRow = document.getElementById('category-row');
+            const heroCategory = document.getElementById('hero-category');
+            const categories = await firebaseService.getCategories();
+            if (categories.success && categoryRow && heroCategory) {
+                categories.categories.forEach((cat) => {
+                    const option = document.createElement('option');
+                    option.value = cat.id || cat.category_name;
+                    option.textContent = cat.category_name || 'Category';
+                    heroCategory.appendChild(option);
+
+                    const card = document.createElement('div');
+                    card.className = 'category-card';
+                    card.textContent = cat.category_name || 'Category';
+                    card.addEventListener('click', () => {
+                        window.location.href = `browse.html?category=${encodeURIComponent(option.value)}`;
+                    });
+                    categoryRow.appendChild(card);
+                });
+            }
+        }
+
+        window.addEventListener('load', initLanding);
+    </script>
+</body>
+</html>

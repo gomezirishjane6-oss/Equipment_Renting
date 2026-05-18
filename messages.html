@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messages - Equipment Renting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="animations.css">
+</head>
+<body>
+  <header id="header"></header>
+
+  <main class="section fade-in-up messages-page">
+    <div class="container">
+      <div class="chat-shell">
+        <aside class="chat-sidebar">
+          <div class="chat-sidebar-header">
+            <div>
+              <h2>Messages</h2>
+              <p class="text-muted">Chat with renters and owners.</p>
+            </div>
+            <button class="btn-secondary" id="refresh-conversations" aria-label="Refresh conversations">
+              <i class="fas fa-rotate"></i>
+            </button>
+          </div>
+          <div class="conversation-list" id="conversation-list"></div>
+        </aside>
+
+        <section class="chat-panel">
+          <div class="chat-header" id="chat-header">
+            <div>
+              <h3>Select a conversation</h3>
+              <p class="text-muted">Choose a thread to start messaging.</p>
+            </div>
+          </div>
+          <div class="chat-thread" id="chat-thread">
+            <div class="empty-state"><i class="fas fa-comments"></i><p>No conversation selected.</p></div>
+          </div>
+          <form class="chat-compose" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Type a message" autocomplete="off" disabled>
+            <button class="btn-primary" type="submit" disabled id="send-message">
+              <i class="fas fa-paper-plane"></i>
+              Send
+            </button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="config.js"></script>
+  <script src="state.js"></script>
+  <script src="toast.js"></script>
+  <script src="components.js"></script>
+  <script src="utils.js"></script>
+  <script src="firebase-service.js"></script>
+  <script src="app.js"></script>
+  <script>
+    let conversations = [];
+    let activeConversation = null;
+    let unsubscribeMessages = null;
+
+    function getOtherName(conversation, user) {
+      if (conversation.owner_id === user.uid) return conversation.renter_name || 'Renter';
+      return conversation.owner_name || 'Owner';
+    }
+
+    function renderConversation(conversation, user) {
+      const isActive = activeConversation?.id === conversation.id ? 'active' : '';
+      const unread = Number(conversation.unread?.[user.uid] || 0);
+      const otherName = Utils.sanitize(getOtherName(conversation, user));
+      const listingName = Utils.sanitize(conversation.listing_name || 'Equipment');
+      const lastMessage = Utils.sanitize(conversation.last_message || 'No messages yet.');
+      return `
+        <button class="conversation-item ${isActive}" type="button" data-id="${conversation.id}">
+          <span class="conversation-avatar">${otherName.charAt(0).toUpperCase()}</span>
+          <span class="conversation-copy">
+            <strong>${otherName}</strong>
+            <small>${listingName}</small>
+            <span>${lastMessage}</span>
+          </span>
+          ${unread > 0 ? `<span class="conversation-badge">${unread}</span>` : ''}
+        </button>
+      `;
+    }
+
+    function renderConversationList() {
+      const user = app.getCurrentUser();
+      const list = document.getElementById('conversation-list');
+      if (!user) {
+        list.innerHTML = '<div class="empty-state"><i class="fas fa-lock"></i><p>Please login to view messages.</p></div>';
+        return;
+      }
+      list.innerHTML = conversations.length
+        ? conversations.map((conversation) => renderConversation(conversation, user)).join('')
+        : '<div class="empty-state"><i class="fas fa-comments"></i><p>No conversations yet.</p></div>';
+    }
+
+    function setChatHeader(conversation) {
+      const user = app.getCurrentUser();
+      const otherName = getOtherName(conversation, user);
+      document.getElementById('chat-header').innerHTML = `
+        <div>
+          <h3>${Utils.sanitize(otherName)}</h3>
+          <p class="text-muted">${Utils.sanitize(conversation.listing_name || 'Equipment')}</p>
+        </div>
+      `;
+    }
+
+    function renderThread(messages) {
+      const user = app.getCurrentUser();
+      const thread = document.getElementById('chat-thread');
+      if (messages.length === 0) {
+        thread.innerHTML = '<div class="empty-state"><i class="fas fa-comment"></i><p>Send the first message.</p></div>';
+        return;
+      }
+      thread.innerHTML = messages.map((message) => {
+        const self = message.sender_id === user.uid;
+        return `
+          <div class="chat-message ${self ? 'self' : 'other'}">
+            <div>${Utils.sanitize(message.text || '')}</div>
+            <small>${Utils.formatDateTime(message.created_at)}</small>
+          </div>
+        `;
+      }).join('');
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    async function openConversation(conversationId) {
+      const user = app.getCurrentUser();
+      const conversation = conversations.find((item) => item.id === conversationId);
+      if (!conversation || !user) return;
+
+      activeConversation = conversation;
+      setChatHeader(conversation);
+      renderConversationList();
+      document.getElementById('chat-input').disabled = false;
+      document.getElementById('send-message').disabled = false;
+      document.getElementById('chat-thread').innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading thread...</p></div>';
+
+      if (unsubscribeMessages) unsubscribeMessages();
+      unsubscribeMessages = firebaseService.listenConversationMessages(conversation.id, async (messages) => {
+        renderThread(messages);
+        await firebaseService.markConversationRead(conversation.id, user.uid);
+        conversations = conversations.map((item) => (
+          item.id === conversation.id
+            ? { ...item, unread: { ...(item.unread || {}), [user.uid]: 0 } }
+            : item
+        ));
+        renderConversationList();
+      });
+    }
+
+    async function loadConversations() {
+      const user = app.getCurrentUser();
+      const list = document.getElementById('conversation-list');
+      if (!user) {
+        list.innerHTML = '<div class="empty-state"><i class="fas fa-lock"></i><p>Please login to view messages.</p></div>';
+        return;
+      }
+
+      list.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading conversations...</p></div>';
+      const result = await firebaseService.getUserConversations(user.uid);
+      conversations = result.conversations || [];
+      renderConversationList();
+
+      const requestedId = new URLSearchParams(window.location.search).get('conversation');
+      const target = requestedId || activeConversation?.id || conversations[0]?.id;
+      if (target) openConversation(target);
+    }
+
+    document.getElementById('conversation-list').addEventListener('click', (e) => {
+      const item = e.target.closest('.conversation-item');
+      if (!item) return;
+      openConversation(item.dataset.id);
+    });
+
+    document.getElementById('refresh-conversations').addEventListener('click', loadConversations);
+
+    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = app.getCurrentUser();
+      const input = document.getElementById('chat-input');
+      if (!activeConversation || !user) return;
+
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      const result = await firebaseService.sendChatMessage(activeConversation.id, user, text);
+      if (!result.success) {
+        showToast(result.error || 'Could not send message.', 'error');
+        input.value = text;
+      } else {
+        await loadConversations();
+      }
+    });
+
+    window.addEventListener('load', async () => {
+      await app.init();
+      await loadConversations();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (unsubscribeMessages) unsubscribeMessages();
+    });
+  </script>
+</body>
+</html>
